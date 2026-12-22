@@ -1,0 +1,260 @@
+{% extends 'layouts/public.html' %}
+{% from 'components/icons.html' import icon %}
+{% block title %}Real-time phishing protection{% endblock %}
+{% block page_id %}landing{% endblock %}
+{% block body_attrs %}data-smooth="1"{% endblock %}
+
+{% set stacked = model.metrics.models.stacked if model and model.metrics else None %}
+
+{% block content %}
+{# ------------------------------------------------------------------ HERO #}
+<section class="relative overflow-hidden pt-28 sm:pt-32 lg:pt-36">
+  <div class="grid-bg absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="glow-orb -top-40 left-1/2 -z-10 h-[520px] w-[820px] -translate-x-1/2" aria-hidden="true"></div>
+
+  <div class="container grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+    <div class="relative z-10">
+      <a href="{{ url_for('main.research') }}" data-intro class="group inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 py-1 pl-1 pr-3 text-xs font-medium shadow-card backdrop-blur transition-colors hover:border-line-strong">
+        <span class="rounded-full bg-primary-soft px-2 py-0.5 text-primary">New</span>
+        <span class="shiny-text">Meta-learning ensemble, now in your browser</span>
+        {{ icon('arrow-right', 'h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5') }}
+      </a>
+
+      <h1 class="h-display mt-6" data-split>
+        Catch phishing <span class="serif-accent text-primary">before</span> it catches you.
+      </h1>
+      <p class="text-lead mt-6 max-w-xl" data-intro>
+        PhishCatcher analyses every website you visit - URL, domain, SSL/DNS and page structure - with a stacked
+        ANN + Bagging KNN ensemble, then tells you <em class="not-italic font-medium text-ink">how risky</em> it is and
+        <em class="not-italic font-medium text-ink">why</em>.
+      </p>
+
+      <form action="{{ url_for('scans.scan_page') }}" method="get" class="mt-8 max-w-xl" data-intro role="search" data-hero-form>
+        <label for="hero-url" class="sr-only">Website address to scan</label>
+        <div class="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-2 shadow-lift sm:flex-row sm:items-center">
+          <div class="flex flex-1 items-center gap-2 px-2">
+            {{ icon('link', 'h-4 w-4 shrink-0 text-muted') }}
+            <input id="hero-url" name="url" type="text" inputmode="url" autocomplete="off" required
+                   placeholder="paste a suspicious link…" class="h-11 w-full bg-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none">
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" data-magnetic>Scan now {{ icon('arrow-right', 'icon-nudge') }}</button>
+        </div>
+        <p class="mt-2.5 px-1 text-xs text-muted" data-hero-hint>Free account required · Results include risk level, confidence and the reasons behind them.</p>
+      </form>
+
+      <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-ink-2" data-intro>
+        <a href="{{ url_for('main.extension') }}" class="inline-flex items-center gap-2 font-medium hover:text-ink">{{ icon('chrome', 'h-4 w-4') }} Get the Chrome extension</a>
+        <a href="{{ url_for('main.research') }}" class="inline-flex items-center gap-2 font-medium hover:text-ink">{{ icon('book', 'h-4 w-4') }} Read the methodology</a>
+      </div>
+    </div>
+
+    <div class="relative mx-auto aspect-square w-full max-w-[560px]" data-intro>
+      <div class="absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_40%_35%,rgb(var(--primary)/0.22),transparent_62%)]" aria-hidden="true"></div>
+      <div class="absolute inset-0" data-hero-3d></div>
+
+      <div class="absolute left-0 top-[14%] w-[min(250px,62%)] rounded-2xl border border-line bg-surface/90 p-3.5 shadow-lift backdrop-blur" data-float="1">
+        <div class="flex items-center justify-between">
+          <span class="risk risk-critical"><span class="risk-dot"></span>Critical</span>
+          <span class="font-mono text-2xs text-muted">score 94</span>
+        </div>
+        <p class="mt-2 truncate font-mono text-xs text-ink-2">paypal.com.secure-login.ru/webscr</p>
+        <p class="mt-2 text-2xs text-muted">Example verdict · TLD hidden in subdomain, credential keywords</p>
+      </div>
+      <div class="absolute bottom-[12%] right-0 w-[min(230px,58%)] rounded-2xl border border-line bg-surface/90 p-3.5 shadow-lift backdrop-blur" data-float="2">
+        <div class="flex items-center justify-between">
+          <span class="risk risk-safe"><span class="risk-dot"></span>Safe</span>
+          <span class="font-mono text-2xs text-muted">score 3</span>
+        </div>
+        <p class="mt-2 truncate font-mono text-xs text-ink-2">github.com/login</p>
+        <p class="mt-2 text-2xs text-muted">Example verdict · HTTPS, links stay on-site</p>
+      </div>
+    </div>
+  </div>
+
+  {# Metrics strip: only real numbers from the trained model. #}
+  <div class="container mt-16 sm:mt-20">
+    {% if stacked %}
+    <dl class="grid grid-cols-2 divide-line overflow-hidden rounded-2xl border border-line bg-surface/70 shadow-card backdrop-blur md:grid-cols-4 md:divide-x" data-stagger>
+      <div class="p-5 sm:p-6"><dt class="text-xs text-muted">Test accuracy</dt><dd class="mt-1 text-3xl font-semibold tracking-tight tabular"><span data-count="{{ (stacked.accuracy * 100)|round(2) }}" data-decimals="2" data-suffix="%">{{ stacked.accuracy|pct(2) }}</span></dd></div>
+      <div class="p-5 sm:p-6"><dt class="text-xs text-muted">ROC AUC</dt><dd class="mt-1 text-3xl font-semibold tracking-tight tabular"><span data-count="{{ stacked.auc }}" data-decimals="3">{{ stacked.auc }}</span></dd></div>
+      <div class="p-5 sm:p-6"><dt class="text-xs text-muted">Features per site</dt><dd class="mt-1 text-3xl font-semibold tracking-tight tabular"><span data-count="48">48</span></dd></div>
+      <div class="p-5 sm:p-6"><dt class="text-xs text-muted">Training websites</dt><dd class="mt-1 text-3xl font-semibold tracking-tight tabular"><span data-count="{{ model.dataset_rows }}">{{ model.dataset_rows }}</span></dd></div>
+    </dl>
+    <p class="mt-3 text-center text-xs text-muted">Measured on a held-out 20% test split by model {{ model.version }} ({{ model.ann_backend }} ANN). <a class="link" href="{{ url_for('main.research') }}#results">See full results</a></p>
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ MARQUEE #}
+<section class="mt-20 border-y border-line bg-surface-2/40 py-5" aria-label="Indicators analysed">
+  <div class="marquee-mask overflow-hidden">
+    <div class="flex w-max animate-marquee gap-3 hover:[animation-play-state:paused]">
+      {% for item in ['IP address host', 'Hidden TLD in subdomain', "'@' masking", 'Form posts to another domain', 'Missing page title', 'Credential bait words', 'External favicon', 'Insecure forms', 'Right-click disabled', 'Status-bar spoofing', 'Domain age', 'TLS certificate trust', 'Iframes', 'Random-looking tokens', 'Null links', 'Pop-up windows'] * 2 %}
+      <span class="inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2">
+        <span class="h-1.5 w-1.5 rounded-full bg-primary"></span>{{ item }}
+      </span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ HOW IT WORKS #}
+<section id="how-it-works" class="py-24 sm:py-32">
+  <div class="container grid gap-14 lg:grid-cols-[0.9fr_1.1fr]">
+    <div class="lg:sticky lg:top-28 lg:self-start" data-reveal>
+      <p class="eyebrow">{{ icon('activity', 'h-3.5 w-3.5') }} Proposed system flow</p>
+      <h2 class="mt-4 text-4xl font-semibold sm:text-5xl">From click to <span class="serif-accent">verdict</span> in one pass.</h2>
+      <p class="text-lead mt-5 max-w-md">Every scan runs the same eight-stage pipeline described in the project proposal - in the browser extension and in the web app alike.</p>
+    </div>
+
+    <ol class="relative ml-3 border-l border-line pl-8 sm:pl-10">
+      <span class="absolute -left-px top-0 h-full w-px origin-top bg-primary" data-progress-line aria-hidden="true"></span>
+      {% for step in [
+        ('globe', 'Website', 'You open a page or paste a link.'),
+        ('chrome', 'Chrome extension', 'Captures the URL and the live page DOM as you browse.'),
+        ('scan', 'Feature extraction', '48 URL, domain and page-structure features - the same set the model was trained on.'),
+        ('layers', 'Preprocessing', 'Median imputation and standardisation; SMOTE balances classes during training.'),
+        ('brain', 'Ensemble ML model', 'ANN and Bagging KNN predictions are fused by a Logistic Regression meta-learner.'),
+        ('shield', 'Risk & reputation', 'Domain age, TLS trust, DNS, allow/block lists and optional Google Safe Browsing.'),
+        ('sparkles', 'Explainable result', 'Each indicator is tested for how much it moved the prediction.'),
+        ('bell', 'User warning', 'High-risk pages are interrupted with a full-screen warning and the reasons.'),
+      ] %}
+      <li class="relative pb-10 last:pb-0" data-reveal>
+        <span class="absolute -left-[calc(2rem+17px)] top-0 grid h-8 w-8 place-items-center rounded-full border border-line bg-surface text-primary shadow-card sm:-left-[calc(2.5rem+17px)]">{{ icon(step[0], 'h-4 w-4') }}</span>
+        <p class="font-mono text-2xs text-muted">0{{ loop.index }}</p>
+        <h3 class="mt-1 text-lg font-semibold">{{ step[1] }}</h3>
+        <p class="mt-1 max-w-md text-sm text-muted">{{ step[2] }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ FEATURES (bento) #}
+<section id="features" class="border-t border-line bg-surface-2/30 py-24 sm:py-32">
+  <div class="container">
+    <div class="max-w-2xl" data-reveal>
+      <p class="eyebrow">{{ icon('sparkles', 'h-3.5 w-3.5') }} What PhishCatcher adds</p>
+      <h2 class="mt-4 text-4xl font-semibold sm:text-5xl">A research model, turned into <span class="serif-accent">protection</span>.</h2>
+      <p class="text-lead mt-5">The base paper classifies websites. PhishCatcher keeps its ensemble and builds the practical layer around it.</p>
+    </div>
+
+    <div class="mt-14 grid grid-cols-1 gap-4 md:grid-cols-6" data-stagger>
+      <article class="card spotlight card-interactive p-6 md:col-span-4" data-spotlight>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">{{ icon('chrome', 'h-5 w-5') }}</span>
+            <h3 class="mt-5 text-xl font-semibold">Real-time Chrome extension</h3>
+            <p class="mt-2 max-w-md text-sm text-muted">Analyses the page you are on - using the live DOM your browser actually rendered - and interrupts you before you type a password into a clone.</p>
+          </div>
+        </div>
+        <div class="mt-6 overflow-hidden rounded-xl border border-line bg-bg">
+          <div class="flex items-center gap-1.5 border-b border-line px-3 py-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-line-strong"></span><span class="h-2.5 w-2.5 rounded-full bg-line-strong"></span><span class="h-2.5 w-2.5 rounded-full bg-line-strong"></span>
+            <span class="ml-3 truncate rounded-md bg-surface-2 px-2 py-0.5 font-mono text-2xs text-muted">http://secure-paypa1-login.com/webscr/confirm</span>
+          </div>
+          <div class="flex flex-col items-center gap-2 bg-danger/5 px-6 py-7 text-center">
+            <span class="text-danger">{{ icon('octagon', 'h-7 w-7') }}</span>
+            <p class="text-sm font-semibold">Deceptive site ahead</p>
+            <p class="max-w-xs text-xs text-muted">Illustration of the extension's warning screen.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card spotlight card-interactive p-6 md:col-span-2" data-spotlight>
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">{{ icon('brain', 'h-5 w-5') }}</span>
+        <h3 class="mt-5 text-xl font-semibold">Stacked ensemble</h3>
+        <p class="mt-2 text-sm text-muted">ANN (512-256-128-128) and Bagging KNN (10 × K=7) as base learners, Logistic Regression as the meta-learner - exactly as in the paper.</p>
+        <div class="mt-6 grid grid-cols-2 gap-2 text-center text-xs">
+          <span class="rounded-lg border border-line bg-surface-2 py-2 font-medium">ANN</span>
+          <span class="rounded-lg border border-line bg-surface-2 py-2 font-medium">Bagging KNN</span>
+          <span class="col-span-2 rounded-lg border border-primary/30 bg-primary-soft py-2 font-semibold text-primary">Logistic Regression</span>
+        </div>
+      </article>
+
+      {% for f in [
+        ('sparkles', 'Explainable detection', 'Shows which indicators pushed a site toward phishing - and which made it look safe.'),
+        ('target', 'Risk score & confidence', 'Safe, Suspicious, High Risk or Critical, with a 0-100 score and the model\'s confidence.'),
+        ('shield-check', 'Reputation verification', 'Domain age (RDAP), TLS trust, DNS, curated allow/block lists and optional Safe Browsing.'),
+        ('refresh', 'Dataset updating & retraining', 'User reports become admin-verified samples that feed the next model version.'),
+        ('alert', 'Adversarial testing', 'Generates look-alike, @-masked and obfuscated variants of a URL and checks which ones evade detection.'),
+        ('scan', 'Enhanced feature extraction', 'URL lexical, page-structure and rule-based features, recomputed live for every scan.'),
+      ] %}
+      <article class="card spotlight card-interactive p-6 md:col-span-2" data-spotlight>
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-ink-2">{{ icon(f[0], 'h-5 w-5') }}</span>
+        <h3 class="mt-5 text-lg font-semibold">{{ f[1] }}</h3>
+        <p class="mt-2 text-sm text-muted">{{ f[2] }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ EXISTING vs PROPOSED #}
+<section class="py-24 sm:py-32">
+  <div class="container">
+    <div class="mx-auto max-w-2xl text-center" data-reveal>
+      <p class="eyebrow justify-center">{{ icon('layers', 'h-3.5 w-3.5') }} Existing vs proposed</p>
+      <h2 class="mt-4 text-4xl font-semibold sm:text-5xl">Same core model. <span class="serif-accent">Far more useful.</span></h2>
+    </div>
+    <div class="table-wrap mx-auto mt-12 max-w-4xl" data-reveal>
+      <table class="table">
+        <thead><tr><th scope="col">Base paper (existing)</th><th scope="col">PhishCatcher (proposed)</th></tr></thead>
+        <tbody>
+          {% for a, b in [
+            ('ML-based phishing website classification', 'Real-time phishing detection and browser protection'),
+            ('Engineered URL/webpage features', 'URL + page features, plus domain, SSL/DNS and reputation signals'),
+            ('ANN + Bagging KNN + LR stacking', 'Same ensemble, wrapped in a production scan pipeline'),
+            ('Phishing / legitimate prediction', 'Safe / Suspicious / High Risk / Critical with confidence'),
+            ('Limited explanation of prediction', 'Per-indicator explanations for every verdict'),
+            ('Standard ML evaluation', 'Accuracy, precision, recall, F1, AUC and detection latency'),
+            ('Fixed training data', 'Verified user reports feed model retraining'),
+            ('Adversarial testing as future work', 'Built-in robustness testing against evasive URLs'),
+          ] %}
+          <tr><td class="text-muted">{{ a }}</td><td class="font-medium"><span class="inline-flex items-start gap-2">{{ icon('check', 'mt-0.5 h-4 w-4 shrink-0 text-success') }}{{ b }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ TEAM + CTA #}
+<section class="border-t border-line bg-surface-2/30 py-24">
+  <div class="container grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+    <div data-reveal>
+      <p class="eyebrow">{{ icon('users', 'h-3.5 w-3.5') }} Batch D2</p>
+      <h2 class="mt-4 text-3xl font-semibold sm:text-4xl">Built by the team</h2>
+      <p class="mt-3 text-sm text-muted">Under the guidance of <span class="font-medium text-ink">P. Laxmi Prasanna</span>, Assistant Professor.</p>
+    </div>
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-stagger>
+      {% for roll, name in [('23K91A05N5', 'Srija Avunuri'), ('23K91A05M4', 'Savitha'), ('23K91A05L8', 'Sama Bharath Reddy'), ('23K91A05K8', 'Rasakonda Uday')] %}
+      <li class="card card-interactive p-4">
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-sm font-semibold text-primary">{{ name.split()|map('first')|join('')|upper }}</span>
+        <p class="mt-3 text-sm font-semibold leading-tight">{{ name }}</p>
+        <p class="mt-0.5 font-mono text-2xs text-muted">{{ roll }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+<section class="py-24">
+  <div class="container">
+    <div class="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center shadow-lift sm:px-12 sm:py-20" data-reveal>
+      <div class="glow-orb -bottom-40 left-1/2 h-[380px] w-[680px] -translate-x-1/2" aria-hidden="true"></div>
+      <h2 class="relative text-4xl font-semibold sm:text-5xl">Browse with a <span class="serif-accent text-primary">second opinion.</span></h2>
+      <p class="text-lead relative mx-auto mt-4 max-w-xl">Create a free account, scan your first link and connect the extension in under two minutes.</p>
+      <div class="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="{{ url_for('scans.dashboard') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-primary btn-lg" data-magnetic>{{ 'Open dashboard' if current_user.is_authenticated else 'Create free account' }} {{ icon('arrow-right', 'icon-nudge') }}</a>
+        <a href="{{ url_for('main.extension') }}" class="btn btn-secondary btn-lg">{{ icon('chrome') }} Install extension</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/hero3d.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/landing.js') }}"></script>
+{% endblock %}

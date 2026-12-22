@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import icon %}
+{% set nav_items = [('Research', url_for('main.research'), 'main.research'), ('Extension', url_for('main.extension'), 'main.extension')] %}
+
+{% block layout %}
+<header class="fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300" data-navbar>
+  <div class="container flex h-16 items-center justify-between gap-4">
+    <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5 font-semibold tracking-tight" aria-label="PhishCatcher home">
+      <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-primary text-primary-ink shadow-glow">{{ icon('logo', 'h-[18px] w-[18px]') }}</span>
+      <span>PhishCatcher</span>
+    </a>
+
+    <nav class="hidden items-center gap-1 md:flex" aria-label="Primary" data-hover-nav>
+      <span class="absolute -z-10 h-9 rounded-lg bg-surface-2 opacity-0 transition-[transform,width,opacity] duration-300 ease-out" data-hover-pill aria-hidden="true"></span>
+      <a class="top-link" href="{{ url_for('main.index') }}#how-it-works">How it works</a>
+      <a class="top-link" href="{{ url_for('main.index') }}#features">Features</a>
+      {% for label, href, endpoint in nav_items %}
+      <a class="top-link" href="{{ href }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">
+        <span class="dark:hidden">{{ icon('moon', 'h-[18px] w-[18px]') }}</span><span class="hidden dark:inline">{{ icon('sun', 'h-[18px] w-[18px]') }}</span>
+      </button>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('scans.dashboard') }}" class="btn btn-primary btn-sm hidden sm:inline-flex" data-magnetic>Open dashboard {{ icon('arrow-right', 'icon-nudge') }}</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-ghost btn-sm hidden sm:inline-flex">Sign in</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm hidden sm:inline-flex" data-magnetic>Get started {{ icon('arrow-right', 'icon-nudge') }}</a>
+      {% endif %}
+      <button type="button" class="btn btn-ghost btn-icon md:hidden" data-menu-open aria-controls="mobile-menu" aria-expanded="false" aria-label="Open menu">{{ icon('menu', 'h-5 w-5') }}</button>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-menu" class="fixed inset-0 z-[60] hidden md:hidden" data-mobile-menu role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="absolute inset-0 bg-bg/95 backdrop-blur-xl" data-menu-backdrop></div>
+  <div class="relative flex h-full flex-col px-6 pb-10 pt-5">
+    <div class="flex items-center justify-between">
+      <span class="font-semibold">PhishCatcher</span>
+      <button type="button" class="btn btn-ghost btn-icon" data-menu-close aria-label="Close menu">{{ icon('x', 'h-5 w-5') }}</button>
+    </div>
+    <nav class="mt-10 flex flex-col gap-1" aria-label="Mobile">
+      <a data-menu-item class="py-3 text-3xl font-semibold tracking-tight" href="{{ url_for('main.index') }}#how-it-works">How it works</a>
+      <a data-menu-item class="py-3 text-3xl font-semibold tracking-tight" href="{{ url_for('main.index') }}#features">Features</a>
+      {% for label, href, endpoint in nav_items %}
+      <a data-menu-item class="py-3 text-3xl font-semibold tracking-tight" href="{{ href }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="mt-auto flex flex-col gap-3" data-menu-item>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('scans.dashboard') }}" class="btn btn-primary btn-lg">Open dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Get started</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<main id="main" class="relative">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="border-t border-line">
+  <div class="container flex flex-col gap-3 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-2.5 text-sm font-semibold text-ink">
+      <span class="grid h-7 w-7 place-items-center rounded-lg bg-primary text-primary-ink">{{ icon('logo', 'h-4 w-4') }}</span> PhishCatcher
+    </div>
+    <p>© {{ 2026 }} PhishCatcher · Batch D2 · Built on Naseeb et al., IEEE Access 2025</p>
+  </div>
+</footer>
+{% endblock %}

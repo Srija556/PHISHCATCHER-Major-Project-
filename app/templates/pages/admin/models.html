@@ -1,0 +1,144 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, empty_state with context %}
+{% block title %}Models{% endblock %}
+{% block page_id %}admin-models{% endblock %}
+
+{% block content %}
+{% call page_header('Models', 'Train the stacked ensemble, compare versions and choose which one serves scans.', crumbs=[('Admin', url_for('admin.overview')), ('Models', None)]) %}
+  <button type="button" class="btn btn-primary" data-open-train>{{ icon('play') }} Train new version</button>
+{% endcall %}
+
+<div class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
+  <div class="min-w-0 space-y-4">
+    {# ------------------------------------------------ versions #}
+    <section class="table-wrap" data-reveal aria-label="Model versions">
+      <table class="table">
+        <thead><tr>
+          <th scope="col">Version</th><th scope="col">Status</th><th scope="col" class="hidden 2xl:table-cell">Backend</th>
+          <th scope="col" class="num">Accuracy</th><th scope="col" class="num">AUC</th><th scope="col" class="num hidden 2xl:table-cell">Rows</th>
+          <th scope="col">Trained</th><th scope="col"><span class="sr-only">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {% for v in versions %}
+          {% set s = v.metrics.models.stacked if v.metrics and v.metrics.models else None %}
+          <tr data-version-row="{{ v.id }}" class="{{ 'bg-primary-soft/30' if selected and v.id == selected.id }}">
+            <td><a class="font-medium hover:text-primary" href="{{ url_for('admin.models', v=v.id) }}">{{ v.version }}</a>
+              {% if v.is_active %}<span class="badge badge-primary ml-1">Active</span>{% endif %}
+              {% if v.metrics and v.metrics.cv10 %}<span class="badge badge-neutral ml-1">10-fold CV</span>{% endif %}</td>
+            <td>
+              {% if v.status == 'training' %}<span class="inline-flex items-center gap-2 text-sm" data-training="{{ v.id }}"><span class="spinner text-primary"></span><span data-progress-msg>{{ v.progress_message }}</span></span>
+              {% elif v.status == 'failed' %}<span class="badge badge-danger" title="{{ v.error }}">Failed</span>
+              {% else %}<span class="badge badge-success">Ready</span>{% endif %}
+            </td>
+            <td class="hidden text-muted 2xl:table-cell">{{ v.ann_backend or '-' }}</td>
+            <td class="num font-semibold">{{ s.accuracy|pct(2) if s else '-' }}</td>
+            <td class="num">{{ '%.4f'|format(s.auc) if s else '-' }}</td>
+            <td class="num hidden text-muted 2xl:table-cell">{{ v.dataset_rows or '-' }}{% if v.verified_samples_used %}<span class="block text-2xs">+{{ v.verified_samples_used }} verified</span>{% endif %}</td>
+            <td class="whitespace-nowrap text-muted">{{ v.created_at|dt }}{% if v.duration_s %}<span class="block text-2xs">{{ v.duration_s|int }} s</span>{% endif %}</td>
+            <td class="text-right"><div class="flex justify-end gap-1">
+              {% if v.status == 'ready' and not v.is_active %}<button type="button" class="btn btn-secondary btn-sm" data-activate="{{ v.id }}" data-version="{{ v.version }}">Activate</button>{% endif %}
+              {% if v.status == 'ready' %}<a class="btn btn-ghost btn-icon h-8 w-8" href="{{ url_for('admin.model_metrics_csv', version_id=v.id) }}" aria-label="Download metrics CSV for {{ v.version }}" data-no-transition>{{ icon('download') }}</a>{% endif %}
+              {% if not v.is_active and v.status != 'training' %}<button type="button" class="btn btn-danger-ghost btn-icon h-8 w-8" data-delete-version="{{ v.id }}" data-version="{{ v.version }}" aria-label="Delete {{ v.version }}">{{ icon('trash') }}</button>{% endif %}
+            </div></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8">{{ empty_state('brain', 'No model versions yet', 'Train the first version of the stacked ensemble to enable scanning.') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {# ------------------------------------------------ selected version results #}
+    {% if selected and selected.metrics %}
+    <section aria-labelledby="results-title">
+      <div class="mb-3 mt-8 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="results-title" class="text-lg font-semibold">Evaluation Â· {{ selected.version }}</h2>
+          <p class="text-sm text-muted">{{ selected.dataset_name }} Â· ANN backend: {{ selected.ann_backend }} Â· epochs â‰¤ {{ selected.params.epochs }} Â· stacking CV {{ selected.params.stacking_cv }}</p>
+        </div>
+        {% if selected.metrics.meta_weights %}
+        <p class="text-xs text-muted">Meta-learner weights: ANN <span class="font-mono text-ink">{{ selected.metrics.meta_weights.ann }}</span> Â· Bagging KNN <span class="font-mono text-ink">{{ selected.metrics.meta_weights.bagging_knn }}</span></p>
+        {% endif %}
+      </div>
+      {% set m = selected %}
+      {% include 'components/model_results.html' with context %}
+    </section>
+    {% endif %}
+  </div>
+
+  {# ------------------------------------------------ datasets #}
+  <aside class="space-y-4">
+    <section class="card card-pad" data-reveal>
+      <h2 class="panel-title">Training datasets</h2>
+      <p class="panel-sub">Must contain the 48 feature columns and CLASS_LABEL (1 = phishing).</p>
+      <ul class="mt-4 space-y-2" data-dataset-list>
+        {% for d in datasets %}
+        <li class="flex items-start gap-3 rounded-xl border border-line p-3" data-dataset-row="{{ d.id }}">
+          <span class="mt-0.5 text-muted">{{ icon('database') }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium leading-snug">{{ d.name }}</p>
+            <p class="text-xs text-muted">{{ d.rows }} rows Â· {{ d.phishing }} phishing / {{ d.legitimate }} legit</p>
+          </div>
+          {% if d.is_builtin %}<span class="badge badge-neutral">Built-in</span>
+          {% else %}<button type="button" class="btn btn-danger-ghost btn-icon h-7 w-7" data-delete-dataset="{{ d.id }}" aria-label="Delete dataset {{ d.name }}">{{ icon('trash', 'h-3.5 w-3.5') }}</button>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <form class="mt-4 space-y-3 border-t border-line pt-4" data-dataset-form novalidate>
+        <div class="field" data-field>
+          <label class="label" for="ds-name">Name</label>
+          <input id="ds-name" name="name" type="text" maxlength="255" class="input h-10" placeholder="e.g. Campus phishing set">
+        </div>
+        <div class="field" data-field>
+          <label class="label" for="ds-file">File (.csv or .arff)</label>
+          <input id="ds-file" name="file" type="file" accept=".csv,.arff" required class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-ink hover:file:bg-surface-3" aria-describedby="ds-file-msg">
+          <p id="ds-file-msg" class="help" data-msg hidden></p>
+        </div>
+        <button type="submit" class="btn btn-secondary w-full">{{ icon('upload') }} Upload &amp; validate</button>
+      </form>
+    </section>
+
+    <section class="card card-pad" data-reveal>
+      <h2 class="panel-title">Verified samples</h2>
+      <p class="mt-1 text-3xl font-semibold tabular">{{ verified_count }}</p>
+      <p class="panel-sub">Admin-approved URLs merged into the next training run.</p>
+      <a href="{{ url_for('admin.samples') }}" class="btn btn-ghost btn-sm mt-3 -ml-2">Manage samples {{ icon('arrow-right', 'icon-nudge') }}</a>
+    </section>
+  </aside>
+</div>
+
+<template data-train-template>
+  <form class="space-y-4" data-train-form novalidate>
+    <div class="field">
+      <label class="label" for="t-dataset">Dataset</label>
+      <select id="t-dataset" name="dataset_id" class="select">
+        {% for d in datasets %}<option value="{{ d.id }}">{{ d.name }} ({{ d.rows }} rows)</option>{% endfor %}
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="field">
+        <label class="label" for="t-backend">ANN backend</label>
+        <select id="t-backend" name="backend" class="select">
+          <option value="auto">Auto ({{ 'Keras' if tf_available else 'scikit-learn' }})</option>
+          <option value="keras" {% if not tf_available %}disabled{% endif %}>Keras / TensorFlow{{ '' if tf_available else ' (not installed)' }}</option>
+          <option value="sklearn">scikit-learn MLP</option>
+        </select>
+      </div>
+      <div class="field" data-field>
+        <label class="label" for="t-epochs">Max epochs</label>
+        <input id="t-epochs" name="epochs" type="number" min="1" max="500" value="{{ config.ANN_EPOCHS }}" class="input" aria-describedby="t-epochs-msg">
+        <p id="t-epochs-msg" class="help" data-msg>Paper: 150 (early stopping applies)</p>
+      </div>
+    </div>
+    <label class="flex items-start gap-2.5 text-sm"><input type="checkbox" name="include_verified" class="checkbox mt-0.5" checked> <span>Include {{ verified_count }} verified sample(s)</span></label>
+    <label class="flex items-start gap-2.5 text-sm"><input type="checkbox" name="cv10" class="checkbox mt-0.5"> <span>Also run 10-fold cross-validation <span class="block text-xs text-muted">About 10Ã— longer. Reports mean Â± std and 95% CI like the paper's Table 16.</span></span></label>
+  </form>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" data-feature-labels>{{ feature_labels|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/model-charts.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

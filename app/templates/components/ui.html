@@ -1,0 +1,81 @@
+{% from 'components/icons.html' import icon %}
+
+{% set RISK_ICONS = {'safe': 'shield-check', 'suspicious': 'alert', 'high': 'shield-alert', 'critical': 'octagon'} %}
+
+{# Risk level chip: colour + dot + text label, never colour alone. #}
+{% macro risk_badge(level, size='') -%}
+<span class="risk risk-{{ level }} {{ 'risk-lg' if size == 'lg' }}"><span class="risk-dot" aria-hidden="true"></span>{{ RISK_LABELS.get(level, level) }}</span>
+{%- endmacro %}
+
+{% macro risk_icon(level, cls='h-5 w-5') -%}{{ icon(RISK_ICONS.get(level, 'info'), cls) }}{%- endmacro %}
+
+{% macro field(f, placeholder='', autocomplete='on', help=None) -%}
+<div class="field" data-field>
+  <label class="label" for="{{ f.id }}">{{ f.label.text }}</label>
+  {{ f(class_='input', placeholder=placeholder, autocomplete=autocomplete,
+       **{'aria-invalid': 'true' if f.errors else 'false', 'aria-describedby': f.id ~ '-msg'}) }}
+  <p id="{{ f.id }}-msg" class="{{ 'error-text' if f.errors else 'help' }}" data-msg {% if not f.errors and not help %}hidden{% endif %}>
+    {%- if f.errors %}{{ icon('alert', 'h-3.5 w-3.5') }}{{ f.errors[0] }}{% elif help %}{{ help }}{% endif -%}
+  </p>
+</div>
+{%- endmacro %}
+
+{% macro empty_state(icon_name, title, text, action_url=None, action_label=None) -%}
+<div class="empty-state">
+  <div class="empty-icon">{{ icon(icon_name, 'h-5 w-5') }}</div>
+  <div>
+    <p class="text-sm font-semibold text-ink">{{ title }}</p>
+    <p class="mt-1 max-w-sm text-sm text-muted">{{ text }}</p>
+  </div>
+  {% if action_url %}<a href="{{ action_url }}" class="btn btn-secondary btn-sm mt-1">{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro stat(label, value, sub=None, icon_name=None, tone='') -%}
+<div class="card card-pad spotlight" data-spotlight>
+  <div class="flex items-center justify-between">
+    <p class="text-[13px] font-medium text-muted">{{ label }}</p>
+    {% if icon_name %}<span class="grid h-8 w-8 place-items-center rounded-lg bg-surface-2 text-muted">{{ icon(icon_name, 'h-4 w-4') }}</span>{% endif %}
+  </div>
+  <p class="mt-3 text-3xl font-semibold tracking-tight text-ink tabular {{ tone }}">{{ value }}</p>
+  {% if sub %}<p class="mt-1 text-xs text-muted">{{ sub }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=None, crumbs=None) -%}
+<header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between" data-reveal>
+  <div>
+    {% if crumbs %}
+    <nav aria-label="Breadcrumb" class="mb-2">
+      <ol class="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        {% for label, href in crumbs %}
+          <li class="flex items-center gap-1.5">
+            {% if href %}<a class="hover:text-ink" href="{{ href }}">{{ label }}</a>{% else %}<span aria-current="page" class="text-ink-2">{{ label }}</span>{% endif %}
+            {% if not loop.last %}{{ icon('chevron-right', 'h-3 w-3') }}{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+    <h1 class="text-2xl font-semibold sm:text-[28px]">{{ title }}</h1>
+    {% if subtitle %}<p class="mt-1.5 max-w-2xl text-sm text-muted">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="flex flex-wrap items-center gap-2">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="mb-6 space-y-2" role="status">
+    {% for category, message in messages %}
+      {% set kind = {'success': 'success', 'error': 'error', 'warning': 'warning'}.get(category, 'info') %}
+      <div class="alert alert-{{ kind }}" data-reveal>
+        {{ icon({'success': 'check-circle', 'error': 'alert', 'warning': 'alert'}.get(kind, 'info')) }}
+        <p>{{ message }}</p>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+{%- endmacro %}

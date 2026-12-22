@@ -1,0 +1,47 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, empty_state with context %}
+{% block title %}Verified samples{% endblock %}
+
+{% block content %}
+{{ page_header('Verified samples', 'Labelled URLs merged into the training data on the next retrain. Features are extracted at the moment a sample is added.', crumbs=[('Admin', url_for('admin.overview')), ('Verified samples', None)]) }}
+
+<section class="card card-pad mb-4" data-reveal>
+  <form class="flex flex-col gap-3 md:flex-row md:items-start" data-sample-form novalidate>
+    <div class="field flex-1" data-field>
+      <label class="label" for="s-url">URL</label>
+      <input id="s-url" name="url" type="text" inputmode="url" required maxlength="2048" class="input font-mono text-[13px]" placeholder="https://…" aria-describedby="s-url-msg">
+      <p id="s-url-msg" class="help" data-msg hidden></p>
+    </div>
+    <div class="field md:w-48">
+      <label class="label" for="s-label">Label</label>
+      <select id="s-label" name="label" class="select"><option value="phishing">Phishing</option><option value="legitimate">Legitimate</option></select>
+    </div>
+    <button type="submit" class="btn btn-primary md:mt-[26px]">{{ icon('database') }} Add sample</button>
+  </form>
+</section>
+
+{% if items %}
+<div class="table-wrap" data-reveal>
+  <table class="table">
+    <thead><tr><th scope="col">URL</th><th scope="col">Label</th><th scope="col">Source</th><th scope="col">Used in</th><th scope="col">Added</th><th scope="col"><span class="sr-only">Delete</span></th></tr></thead>
+    <tbody>
+      {% for s in items %}
+      <tr data-sample-row="{{ s.id }}">
+        <td class="max-w-[420px]"><span class="block truncate font-mono text-[13px]">{{ s.url }}</span></td>
+        <td><span class="badge {{ 'badge-danger' if s.label else 'badge-success' }}">{{ 'Phishing' if s.label else 'Legitimate' }}</span></td>
+        <td class="capitalize text-muted">{{ s.source }}</td>
+        <td class="text-muted">{{ s.used_in_version.version if s.used_in_version else 'Next training run' }}</td>
+        <td class="whitespace-nowrap text-muted">{{ s.created_at|dt }}<span class="block text-2xs">{{ s.added_by.name if s.added_by }}</span></td>
+        <td class="text-right"><button type="button" class="btn btn-danger-ghost btn-icon h-8 w-8" data-delete-sample="{{ s.id }}" aria-label="Delete sample">{{ icon('trash') }}</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">{{ empty_state('database', 'No verified samples', 'Approve user feedback or add a labelled URL above.') }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

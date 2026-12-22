@@ -1,0 +1,53 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, empty_state with context %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+{{ page_header('Users', 'Change roles, deactivate accounts or remove them with their scan history.', crumbs=[('Admin', url_for('admin.overview')), ('Users', None)]) }}
+
+<form method="get" class="relative mb-4 max-w-sm" role="search">
+  <label for="u-q" class="sr-only">Search users</label>
+  <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{{ icon('search') }}</span>
+  <input id="u-q" name="q" value="{{ q }}" type="search" class="input h-10 pl-9" placeholder="Search name or email…">
+</form>
+
+{% if items %}
+<div class="table-wrap" data-reveal>
+  <table class="table">
+    <thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="num">Scans</th><th scope="col">Last sign-in</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for u in items %}
+      {% set me = u.id == current_user.id %}
+      <tr data-user-row="{{ u.id }}">
+        <td><div class="flex items-center gap-3">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-xs font-semibold text-primary">{{ u.initials }}</span>
+          <div class="min-w-0"><p class="truncate text-sm font-medium">{{ u.name }}{% if me %} <span class="text-muted">(you)</span>{% endif %}</p><p class="truncate text-xs text-muted">{{ u.email }}</p></div>
+        </div></td>
+        <td>
+          <label class="sr-only" for="role-{{ u.id }}">Role for {{ u.email }}</label>
+          <select id="role-{{ u.id }}" class="select h-8 w-28 text-xs" data-user-role="{{ u.id }}" {% if me %}disabled{% endif %}>
+            <option value="user" {% if u.role == 'user' %}selected{% endif %}>User</option>
+            <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+          </select>
+        </td>
+        <td>
+          <label class="inline-flex items-center gap-2 text-sm">
+            <input type="checkbox" class="checkbox" data-user-active="{{ u.id }}" {% if u.is_active_flag %}checked{% endif %} {% if me %}disabled{% endif %}>
+            <span data-active-label>{{ 'Active' if u.is_active_flag else 'Deactivated' }}</span>
+          </label>
+        </td>
+        <td class="num">{{ scan_counts.get(u.id, 0) }}</td>
+        <td class="whitespace-nowrap text-muted">{{ u.last_login_at|dt if u.last_login_at else 'Never' }}</td>
+        <td class="text-right">{% if not me %}<button type="button" class="btn btn-danger-ghost btn-icon h-8 w-8" data-delete-user="{{ u.id }}" data-email="{{ u.email }}" aria-label="Delete {{ u.email }}">{{ icon('trash') }}</button>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">{{ empty_state('users', 'No users found', 'Try a different search.') }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

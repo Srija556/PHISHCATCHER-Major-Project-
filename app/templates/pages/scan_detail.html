@@ -1,0 +1,18 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header with context %}
+{% block title %}Scan #{{ scan.id }}{% endblock %}
+{% block page_id %}scan-detail{% endblock %}
+
+{% block content %}
+{% call page_header(scan.domain, 'Scanned ' ~ scan.created_at|dt ~ ' UTC', crumbs=[('History', url_for('scans.history')), ('Scan #' ~ scan.id, None)]) %}
+  <a href="{{ url_for('scans.report_pdf', scan_id=scan.id) }}" class="btn btn-secondary" data-no-transition>{{ icon('download') }} PDF report</a>
+  <a href="{{ url_for('scans.scan_page', url=scan.url) }}" class="btn btn-secondary">{{ icon('refresh') }} Re-scan</a>
+  <button type="button" class="btn btn-danger-ghost btn-icon" data-delete-scan="{{ scan.id }}" aria-label="Delete scan">{{ icon('trash') }}</button>
+{% endcall %}
+{% include 'components/scan_result.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/scan-result.js') }}"></script>
+{% endblock %}

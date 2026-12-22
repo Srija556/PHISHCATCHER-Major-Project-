@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PhishCatcher Settings</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    main { max-width: 580px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 22px; margin: 16px 0 6px; letter-spacing: -.02em; }
+    .card { padding: 20px; margin-top: 18px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 13.5px; }
+    .actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <main>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span class="brand"><span class="logo">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4 5.5v6.2c0 4.9 3.4 8.6 8 9.8 4.6-1.2 8-4.9 8-9.8V5.5l-8-3Z"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>
+      </span>PhishCatcher</span>
+      <a href="app.html#dashboard" target="_blank" class="btn btn-secondary btn-sm">Open Full App</a>
+    </div>
+    <h1>Extension Settings</h1>
+    <p class="muted">PhishCatcher runs its 48-feature ML ensemble directly in your browser. Optionally connect a Flask server for hybrid sync.</p>
+    <form class="card" id="form" novalidate>
+      <div class="field">
+        <label class="label" for="engineMode">Detection engine</label>
+        <select id="engineMode" class="select">
+          <option value="standalone">Standalone (100% in-browser ML)</option>
+          <option value="hybrid">Hybrid (in-browser + server sync)</option>
+          <option value="server">Server-first (Flask API with local fallback)</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label class="label" for="warnAt">Show warning screen for</label>
+        <select id="warnAt" class="select">
+          <option value="suspicious">Suspicious and above</option>
+          <option value="high">High Risk and Critical</option>
+          <option value="critical">Critical only</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label class="label" for="serverUrl">Optional Flask server address</label>
+        <input id="serverUrl" type="url" class="input mono" placeholder="http://127.0.0.1:5000">
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label class="label" for="apiKey">Optional API key</label>
+        <input id="apiKey" type="password" class="input mono" placeholder="pc_…" autocomplete="off">
+      </div>
+      <label class="check"><input id="autoScan" type="checkbox"> Scan pages automatically as I browse</label>
+      <label class="check"><input id="enrichmentEnabled" type="checkbox"> Enable RDAP domain age &amp; DNS-over-HTTPS checks</label>
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-secondary" id="test">Test server connection</button>
+      </div>
+      <p id="status" role="status" aria-live="polite" style="margin-top:12px;font-size:13px"></p>
+    </form>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

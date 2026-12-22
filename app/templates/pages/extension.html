@@ -1,0 +1,76 @@
+{% extends 'layouts/public.html' %}
+{% from 'components/icons.html' import icon %}
+{% block title %}Chrome extension{% endblock %}
+{% block page_id %}extension{% endblock %}
+{% block body_attrs %}data-smooth="1"{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden pb-20 pt-32 sm:pt-40">
+  <div class="grid-bg absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="glow-orb -top-32 right-0 -z-10 h-[420px] w-[620px]" aria-hidden="true"></div>
+  <div class="container grid max-w-6xl items-center gap-14 lg:grid-cols-2">
+    <div>
+      <p class="eyebrow" data-intro>{{ icon('chrome', 'h-3.5 w-3.5') }} Chrome · Manifest V3 · Standalone + Sync</p>
+      <h1 class="mt-5 text-display-sm font-semibold sm:text-6xl sm:leading-[1.02] sm:tracking-[-0.04em]" data-split>Protection that <span class="serif-accent">rides along.</span></h1>
+      <p class="text-lead mt-6 max-w-xl" data-intro>The complete PhishCatcher suite runs directly inside your browser—with the 48-feature stacked ensemble, Shapley explanations, dashboard, batch scanner, and adversarial tester—and can optionally sync with your server.</p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row" data-intro>
+        <a href="{{ url_for('main.extension_download') }}" class="btn btn-primary btn-lg" data-magnetic data-no-transition>{{ icon('download') }} Download extension (.zip)</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('scans.settings') }}#api-keys" class="btn btn-secondary btn-lg">{{ icon('key') }} {{ 'Manage API keys' if has_keys else 'Create an API key' }}</a>
+        {% else %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-secondary btn-lg">Create an account first</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="relative" data-intro data-tilt>
+      <div class="mx-auto w-full max-w-[360px] overflow-hidden rounded-3xl border border-line bg-surface shadow-lift">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+          <span class="flex items-center gap-2 text-sm font-semibold"><span class="grid h-6 w-6 place-items-center rounded-md bg-primary text-primary-ink">{{ icon('logo', 'h-3.5 w-3.5') }}</span>PhishCatcher</span>
+          <span class="badge badge-neutral">Popup preview</span>
+        </div>
+        <div class="p-4">
+          <p class="truncate font-mono text-xs text-muted">https://example-bank-verify.com/login</p>
+          <div class="mt-3 flex items-center justify-between">
+            <span class="risk risk-high risk-lg"><span class="risk-dot"></span>High Risk</span>
+            <span class="text-2xl font-semibold tabular">72</span>
+          </div>
+          <p class="mt-4 text-2xs font-semibold uppercase tracking-wider text-muted">Why</p>
+          <ul class="mt-2 space-y-2 text-[13px]">
+            <li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-serious"></span>Form sends data to a different domain</li>
+            <li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-serious"></span>Domain registered only 6 days ago</li>
+          </ul>
+          <p class="mt-4 text-2xs text-muted">Illustrative layout - real results come from your server.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="border-t border-line py-20">
+  <div class="container max-w-4xl">
+    <h2 class="text-3xl font-semibold" data-reveal>Install in four steps</h2>
+    <ol class="mt-10 grid gap-4 sm:grid-cols-2" data-stagger>
+      {% for title, body in [
+        ('Download and unzip', 'Download the .zip above and extract it to a folder you will keep.'),
+        ('Load unpacked', 'Open chrome://extensions, switch on Developer mode, click “Load unpacked” and choose the extracted phishcatcher-extension folder.'),
+        ('Create an API key', 'In PhishCatcher go to Settings → API keys and create a key. It is shown only once.'),
+        ('Connect', 'Open the extension’s options, enter the server address below and paste your key. Click “Test connection”.'),
+      ] %}
+      <li class="card card-pad">
+        <span class="font-mono text-xs text-primary">Step {{ loop.index }}</span>
+        <h3 class="mt-2 font-semibold">{{ title }}</h3>
+        <p class="mt-1.5 text-sm text-muted">{{ body }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="card card-pad mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-reveal>
+      <div>
+        <p class="text-sm font-medium">Server address for this installation</p>
+        <p class="mt-1 font-mono text-sm text-primary">{{ request.host_url.rstrip('/') }}</p>
+      </div>
+      <p class="max-w-xs text-xs text-muted">The extension only talks to this server. Your API key is stored in Chrome's extension storage.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'layouts/auth.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import field, flashes with context %}
+{% block title %}Create account{% endblock %}
+
+{% block content %}
+<div data-intro>
+  <h1 class="text-3xl font-semibold">Create your account</h1>
+  <p class="mt-2 text-sm text-muted">Free. Scan links, keep a history and connect the Chrome extension.</p>
+</div>
+
+<div class="mt-8" data-intro>
+  {{ flashes() }}
+  <form method="post" action="{{ url_for('auth.register') }}" class="space-y-5" data-validate novalidate>
+    {{ form.csrf_token }}
+    {{ field(form.name, placeholder='Your full name', autocomplete='name') }}
+    {{ field(form.email, placeholder='you@example.com', autocomplete='email') }}
+    <div class="field" data-field>
+      <div class="flex items-center justify-between">
+        <label class="label" for="password">Password</label>
+        <button type="button" class="text-xs font-medium text-muted hover:text-ink" data-toggle-password aria-controls="password" aria-pressed="false">Show</button>
+      </div>
+      {{ form.password(class_='input', autocomplete='new-password', required=True, **{'data-rule': 'new-password', 'aria-invalid': 'true' if form.password.errors else 'false', 'aria-describedby': 'password-msg'}) }}
+      <p id="password-msg" class="{{ 'error-text' if form.password.errors else 'help' }}" data-msg>{% if form.password.errors %}{{ icon('alert', 'h-3.5 w-3.5') }}{{ form.password.errors[0] }}{% else %}At least 8 characters, with a letter and a number.{% endif %}</p>
+    </div>
+    <div class="field" data-field>
+      <label class="label" for="confirm">Confirm password</label>
+      {{ form.confirm(class_='input', autocomplete='new-password', required=True, **{'data-match': 'password', 'aria-invalid': 'true' if form.confirm.errors else 'false', 'aria-describedby': 'confirm-msg'}) }}
+      <p id="confirm-msg" class="{{ 'error-text' if form.confirm.errors else 'help' }}" data-msg {% if not form.confirm.errors %}hidden{% endif %}>{% if form.confirm.errors %}{{ icon('alert', 'h-3.5 w-3.5') }}{{ form.confirm.errors[0] }}{% endif %}</p>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg w-full">Create account {{ icon('arrow-right', 'icon-nudge') }}</button>
+  </form>
+  <p class="mt-6 text-center text-sm text-muted">Already have an account? <a class="link font-medium" href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

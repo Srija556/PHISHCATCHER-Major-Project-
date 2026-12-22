@@ -1,0 +1,57 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, risk_badge, empty_state with context %}
+{% block title %}Adversarial testing{% endblock %}
+
+{% block content %}
+{{ page_header('Adversarial testing', 'Generate evasive variants of a phishing URL - look-alike domains, @-masking, IP hosts, obfuscated paths - and see which ones the active model still catches. The page content is held constant, as an attacker would reuse the same cloned page.', crumbs=[('Admin', url_for('admin.overview')), ('Adversarial', None)]) }}
+
+<section class="card card-pad mb-6" data-reveal>
+  <form class="flex flex-col gap-3 sm:flex-row sm:items-start" data-adv-form novalidate>
+    <div class="field flex-1" data-field>
+      <label class="label" for="adv-url">Base URL</label>
+      <input id="adv-url" name="url" type="text" inputmode="url" required maxlength="2048" class="input font-mono text-[13px]" placeholder="https://www.paypal.com/signin" aria-describedby="adv-url-msg">
+      <p id="adv-url-msg" class="help" data-msg>Use a real brand login page: its content is reused for every variant.</p>
+    </div>
+    <button type="submit" class="btn btn-primary sm:mt-[26px]">{{ icon('target') }} Run test</button>
+  </form>
+</section>
+
+<div class="space-y-4" data-adv-runs>
+  {% for run in runs %}
+  <section class="card overflow-hidden" data-run="{{ run.id }}">
+    <div class="flex flex-col gap-3 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div class="min-w-0">
+        <p class="truncate font-mono text-[13px]">{{ run.base_url }}</p>
+        <p class="mt-1 text-xs text-muted">{{ run.created_at|dt }} · model {{ run.model_version.version if run.model_version else 'deleted' }} · base score {{ run.base_score|int }} · {{ 'page content reused' if run.page_fetched else 'page could not be fetched; URL features only' }}</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right"><p class="text-2xl font-semibold tabular">{{ run.detection_rate|pct(0) }}</p><p class="text-2xs text-muted">variants detected</p></div>
+        <button type="button" class="btn btn-danger-ghost btn-icon h-8 w-8" data-delete-run="{{ run.id }}" aria-label="Delete run">{{ icon('trash') }}</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th scope="col">Technique</th><th scope="col">Variant URL</th><th scope="col" class="num">Score</th><th scope="col" class="num">Δ vs base</th><th scope="col">Verdict</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          {% for r in run.results %}
+          <tr>
+            <td><p class="font-medium">{{ r.name }}</p><p class="text-xs text-muted">{{ r.technique }}</p></td>
+            <td class="max-w-[340px]"><span class="block truncate font-mono text-xs text-ink-2" title="{{ r.url }}">{{ r.url }}</span></td>
+            <td class="num font-semibold">{{ r.score|int }}</td>
+            <td class="num text-muted">{{ '%+.0f'|format(r.delta) }}</td>
+            <td>{{ risk_badge(r.level) }}</td>
+            <td>{% if r.detected %}<span class="inline-flex items-center gap-1 text-sm font-medium">{{ icon('check', 'h-4 w-4 text-success') }}Detected</span>{% else %}<span class="inline-flex items-center gap-1 text-sm font-medium">{{ icon('x', 'h-4 w-4 text-danger') }}Evaded</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% else %}
+  <div class="card">{{ empty_state('target', 'No tests yet', 'Run a test to measure how robust the active model is against evasive URLs.') }}</div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

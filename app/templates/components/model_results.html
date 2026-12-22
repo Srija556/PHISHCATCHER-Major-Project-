@@ -1,0 +1,81 @@
+{# Shared results block for the research page and admin model view.
+   Expects `m` (ModelVersion with metrics) and `paper` (figures reported by the base paper). #}
+{% from 'components/icons.html' import icon %}
+{% set NAMES = {'stacked': 'Stacked ensemble (proposed)', 'ann': 'ANN', 'bagging_knn': 'Bagging KNN', 'svm': 'SVM (linear)', 'logistic_regression': 'Logistic Regression'} %}
+{% set ORDER = ['stacked', 'ann', 'bagging_knn', 'svm', 'logistic_regression'] %}
+{% set models = m.metrics.models %}
+
+<div class="table-wrap" data-reveal>
+  <table class="table">
+    <caption class="sr-only">Held-out test-set metrics for model {{ m.version }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Model</th>
+        <th scope="col" class="num">Accuracy</th>
+        <th scope="col" class="num">Precision</th>
+        <th scope="col" class="num">Recall</th>
+        <th scope="col" class="num">F1</th>
+        <th scope="col" class="num">AUC</th>
+        <th scope="col" class="num">Paper reported acc.</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for key in ORDER if key in models %}
+      {% set r = models[key] %}
+      <tr class="{{ 'bg-primary-soft/40' if key == 'stacked' }}">
+        <th scope="row" class="px-4 py-3 text-left font-medium">{{ NAMES[key] }}</th>
+        <td class="num font-semibold">{{ r.accuracy|pct(2) }}</td>
+        <td class="num">{{ r.precision|pct(2) }}</td>
+        <td class="num">{{ r.recall|pct(2) }}</td>
+        <td class="num">{{ r.f1|pct(2) }}</td>
+        <td class="num">{{ '%.4f'|format(r.auc) }}</td>
+        <td class="num text-muted">{{ paper[key].accuracy|pct(2) if key in paper else '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-2 text-xs text-muted">
+  Measured by PhishCatcher on {{ m.metrics.split.test }} held-out sites ({{ m.metrics.split.train }} used for training).
+  The last column is copied from the base paper (Tables 15 &amp; 18) for comparison only.
+  {% if models.stacked.latency_ms %}Single-site inference latency: {{ models.stacked.latency_ms }} ms on this server.{% endif %}
+</p>
+
+<div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class="card card-pad" data-reveal>
+    <h3 class="panel-title">Confusion matrix - stacked ensemble</h3>
+    <p class="panel-sub">Test split, threshold 0.5</p>
+    <div class="mt-5" data-confusion></div>
+  </div>
+  <div class="card card-pad" data-reveal>
+    <h3 class="panel-title">ROC curve - stacked ensemble</h3>
+    <p class="panel-sub">AUC {{ '%.4f'|format(models.stacked.auc) }} · dashed line = random classifier</p>
+    <div class="mt-4" data-roc></div>
+  </div>
+  <div class="card card-pad" data-reveal>
+    <h3 class="panel-title">Most important features</h3>
+    <p class="panel-sub">Permutation importance: accuracy lost when a feature is shuffled</p>
+    <div class="mt-4" data-importance></div>
+  </div>
+  <div class="card card-pad" data-reveal>
+    <h3 class="panel-title">ANN training curve</h3>
+    <p class="panel-sub">{{ 'Keras' if m.ann_backend == 'keras' else 'scikit-learn' }} backend · early stopping on validation loss</p>
+    <div class="legend mt-3" data-history-legend></div>
+    <div class="mt-2" data-history></div>
+  </div>
+</div>
+
+{% if m.metrics.cv10 %}
+<div class="card card-pad mt-4" data-reveal>
+  <h3 class="panel-title">10-fold cross-validation</h3>
+  <p class="panel-sub">Stacked ensemble, mean ± standard deviation with 95% confidence interval</p>
+  <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+    {% for k, v in m.metrics.cv10.items() %}
+    <div><dt class="text-xs capitalize text-muted">{{ k }}</dt><dd class="mt-1 text-lg font-semibold tabular">{{ v.mean|pct(2) }} <span class="text-xs font-normal text-muted">± {{ v.std|pct(2) }}</span></dd>
+      <dd class="text-2xs text-muted tabular">CI {{ v.ci95[0]|pct(2) }} - {{ v.ci95[1]|pct(2) }}</dd></div>
+    {% endfor %}
+  </dl>
+</div>
+{% endif %}
+
+<script type="application/json" data-model-metrics>{{ m.metrics|tojson }}</script>

@@ -1,0 +1,56 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, empty_state with context %}
+{% block title %}Reputation lists{% endblock %}
+
+{% block content %}
+{{ page_header('Reputation lists', 'Blocklisted domains are always rated Critical; allowlisted domains are capped at Safe. Entries also match subdomains.', crumbs=[('Admin', url_for('admin.overview')), ('Reputation', None)]) }}
+
+<section class="card card-pad mb-4" data-reveal>
+  <form class="grid gap-3 md:grid-cols-[1fr_160px_1fr_auto] md:items-start" data-reputation-form novalidate>
+    <div class="field" data-field>
+      <label class="label" for="r-domain">Domain</label>
+      <input id="r-domain" name="domain" type="text" required maxlength="253" class="input font-mono text-[13px]" placeholder="example.com" aria-describedby="r-domain-msg">
+      <p id="r-domain-msg" class="help" data-msg hidden></p>
+    </div>
+    <div class="field">
+      <label class="label" for="r-type">List</label>
+      <select id="r-type" name="list_type" class="select"><option value="block">Blocklist</option><option value="allow">Allowlist</option></select>
+    </div>
+    <div class="field">
+      <label class="label" for="r-reason">Reason <span class="font-normal text-muted">(optional)</span></label>
+      <input id="r-reason" name="reason" type="text" maxlength="500" class="input" placeholder="e.g. Reported credential-harvesting kit">
+    </div>
+    <button type="submit" class="btn btn-primary md:mt-[26px]">Add</button>
+  </form>
+</section>
+
+{% if items %}
+<div class="table-wrap" data-reveal>
+  <table class="table">
+    <thead><tr><th scope="col">Domain</th><th scope="col">List</th><th scope="col">Reason</th><th scope="col">Added</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for e in items %}
+      <tr data-rep-row="{{ e.id }}">
+        <td class="font-mono text-[13px]">{{ e.domain }}</td>
+        <td>
+          <label class="sr-only" for="rep-{{ e.id }}">List for {{ e.domain }}</label>
+          <select id="rep-{{ e.id }}" class="select h-8 w-32 text-xs" data-rep-type="{{ e.id }}">
+            <option value="block" {% if e.list_type == 'block' %}selected{% endif %}>Blocklist</option>
+            <option value="allow" {% if e.list_type == 'allow' %}selected{% endif %}>Allowlist</option>
+          </select>
+        </td>
+        <td class="text-muted">{{ e.reason or '-' }}</td>
+        <td class="whitespace-nowrap text-muted">{{ e.created_at|dt }}<span class="block text-2xs">{{ e.added_by.name if e.added_by }}</span></td>
+        <td class="text-right"><button type="button" class="btn btn-danger-ghost btn-icon h-8 w-8" data-delete-rep="{{ e.id }}" data-domain="{{ e.domain }}" aria-label="Remove {{ e.domain }}">{{ icon('trash') }}</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">{{ empty_state('ban', 'Lists are empty', 'Add domains you have verified as malicious or trusted.') }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, risk_badge with context %}
+{% block title %}Scan a URL{% endblock %}
+{% block page_id %}scan{% endblock %}
+
+{% block content %}
+{{ page_header('Scan a URL', 'Paste any link. PhishCatcher fetches the page, extracts 48 features, runs the ensemble and checks reputation signals.') }}
+
+<section class="card relative overflow-hidden" data-reveal>
+  <div class="glow-orb -right-40 -top-40 h-[360px] w-[360px] opacity-60" aria-hidden="true"></div>
+  <form class="relative p-5 sm:p-6" data-scan-form novalidate>
+    <div class="field" data-field>
+      <label for="scan-url" class="label">Website address</label>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <div class="relative flex-1">
+          <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">{{ icon('link') }}</span>
+          <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" required maxlength="2048"
+                 value="{{ prefill }}" placeholder="https://example.com/login" class="input h-12 pl-10 font-mono text-[14px]"
+                 aria-describedby="scan-url-msg" aria-invalid="false" {% if not prefill %}autofocus{% endif %}>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg sm:w-40" data-magnetic>{{ icon('scan') }} Scan</button>
+      </div>
+      <p id="scan-url-msg" class="help" data-msg data-help="http(s) only. If you leave out the scheme, https:// is assumed.">http(s) only. If you leave out the scheme, https:// is assumed.</p>
+    </div>
+    {% if not active_model %}
+    <div class="alert alert-warning mt-4">{{ icon('alert') }}<p>No model is active yet, so scans will fail. {% if current_user.is_admin %}<a class="link" href="{{ url_for('admin.models') }}">Train one now</a>.{% else %}Ask an administrator to train one.{% endif %}</p></div>
+    {% endif %}
+  </form>
+
+  <div class="relative hidden border-t border-line px-5 py-5 sm:px-6" data-pipeline aria-live="polite">
+    <p class="mb-4 text-sm font-medium"><span class="spinner mr-2 align-[-2px] text-primary"></span><span data-pipeline-label>Scanning…</span></p>
+    <ol class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      {% for step in ['Validate URL', 'Fetch page', 'Extract features', 'Preprocess', 'ANN + Bagging KNN', 'LR meta-learner', 'Reputation checks', 'Explain'] %}
+      <li class="rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-xs text-muted transition-colors duration-300" data-step>
+        <span class="mb-1 block font-mono text-2xs">0{{ loop.index }}</span>{{ step }}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<div class="mt-4" data-result-slot></div>
+
+<section class="mt-8" data-recent {% if not recent %}hidden{% endif %}>
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="panel-title">Your recent scans</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('scans.history') }}">History {{ icon('arrow-right', 'icon-nudge') }}</a>
+  </div>
+  <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-stagger>
+    {% for s in recent %}
+    <li>
+      <a href="{{ url_for('scans.detail', scan_id=s.id) }}" class="card card-interactive spotlight flex flex-col gap-3 p-4" data-spotlight>
+        <div class="flex items-center justify-between">{{ risk_badge(s.risk_level) }}<span class="text-lg font-semibold tabular">{{ s.risk_score|int }}</span></div>
+        <p class="truncate font-mono text-[13px] text-ink-2">{{ s.url }}</p>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'layouts/public.html' %}
+{% from 'components/icons.html' import icon %}
+{% block title %}Research & methodology{% endblock %}
+{% block page_id %}research{% endblock %}
+{% block body_attrs %}data-smooth="1"{% endblock %}
+
+{% block content %}
+<section class="relative overflow-hidden pb-16 pt-32 sm:pt-40">
+  <div class="grid-bg absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="container max-w-4xl">
+    <p class="eyebrow" data-intro>{{ icon('book', 'h-3.5 w-3.5') }} Research foundation</p>
+    <h1 class="mt-5 text-display-sm font-semibold sm:text-6xl sm:leading-[1.02] sm:tracking-[-0.04em]" data-split>
+      Meta-learning ensembles, <span class="serif-accent">made practical.</span>
+    </h1>
+    <p class="text-lead mt-6 max-w-2xl" data-intro>
+      PhishCatcher implements the stacked ensemble from
+      <a class="link" href="https://doi.org/10.1109/ACCESS.2025.3610961" target="_blank" rel="noopener">“Website Phishing Attack Detection Using Innovative Meta Learning-Based Ensemble Approach”</a>
+      (Naseeb et al., IEEE Access, vol. 13, 2025) and extends it into a real-time browser protection system.
+    </p>
+  </div>
+</section>
+
+<section class="border-t border-line py-20">
+  <div class="container grid max-w-6xl gap-12 lg:grid-cols-3">
+    {% for title, ico, body in [
+      ('Problem', 'alert', 'Phishing sites imitate trusted platforms. Blacklists miss newly created (zero-day) sites, and a bare phishing/legitimate label does not tell users how severe a threat is or why.'),
+      ('Existing system', 'layers', 'The base paper classifies websites with ANN + Bagging KNN base learners and a Logistic Regression meta-learner on engineered URL and page features. It focuses on model accuracy, not live browsing.'),
+      ('Proposed system', 'shield-check', 'PhishCatcher keeps that ensemble and adds live feature extraction, a Chrome extension, risk levels with confidence, explanations, reputation checks, verified retraining and adversarial testing.'),
+    ] %}
+    <div data-reveal>
+      <span class="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">{{ icon(ico, 'h-5 w-5') }}</span>
+      <h2 class="mt-4 text-xl font-semibold">{{ title }}</h2>
+      <p class="mt-2 text-sm leading-relaxed text-muted">{{ body }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="border-t border-line bg-surface-2/30 py-20" id="methodology">
+  <div class="container max-w-6xl">
+    <div class="max-w-2xl" data-reveal>
+      <p class="eyebrow">{{ icon('flask', 'h-3.5 w-3.5') }} Methodology</p>
+      <h2 class="mt-4 text-3xl font-semibold sm:text-4xl">How the model is built</h2>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2" data-stagger>
+      <div class="card card-pad">
+        <h3 class="panel-title">Dataset</h3>
+        <p class="mt-2 text-sm text-muted">“Phishing Dataset for Machine Learning” (Tan, 2018) - the Kaggle dataset cited as [28] in the paper. 10,000 webpages (5,000 phishing, 5,000 legitimate) with 48 features extracted by Selenium. Downloaded from Mendeley Data and checksum-verified.</p>
+        <p class="mt-3 text-xs text-muted">Note: the paper describes its data as covering 2019-2024; the cited dataset itself was published in 2018.</p>
+      </div>
+      <div class="card card-pad">
+        <h3 class="panel-title">Preprocessing</h3>
+        <p class="mt-2 text-sm text-muted">Median imputation for missing values, z-score standardisation, SMOTE oversampling inside the training pipeline only, and a stratified 80/20 train/test split - following Section III of the paper.</p>
+      </div>
+      <div class="card card-pad">
+        <h3 class="panel-title">Base learners</h3>
+        <ul class="mt-2 space-y-1.5 text-sm text-muted">
+          <li><span class="font-medium text-ink">ANN:</span> Dense 512 → 256 → 128 → 128 → 1 (sigmoid), ReLU, batch normalisation, 30% dropout, Adam, binary cross-entropy, up to 150 epochs, batch 64.</li>
+          <li><span class="font-medium text-ink">Bagging KNN:</span> 10 bootstrap estimators, K = 7, Euclidean distance.</li>
+        </ul>
+      </div>
+      <div class="card card-pad">
+        <h3 class="panel-title">Meta-learner &amp; baselines</h3>
+        <p class="mt-2 text-sm text-muted">Logistic Regression is trained on out-of-fold probabilities from both base learners (5-fold stacking). Logistic Regression and a linear SVM (C = 1.0) are trained separately as baselines; the ANN and Bagging KNN are also scored alone (ablation).</p>
+      </div>
+    </div>
+
+    <div class="card mt-4 overflow-hidden" data-reveal>
+      <div class="grid items-center gap-6 p-6 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+        <div class="rounded-xl border border-line bg-surface-2 p-4 text-center">
+          <p class="text-2xs uppercase tracking-wider text-muted">Input</p>
+          <p class="mt-1 font-semibold">48 features</p>
+          <p class="text-xs text-muted">URL · page · rule-based</p>
+        </div>
+        <span class="hidden text-muted md:block">{{ icon('arrow-right', 'h-5 w-5') }}</span>
+        <div class="grid gap-2">
+          <div class="rounded-xl border border-line bg-surface p-3 text-center"><p class="font-semibold">ANN</p><p class="text-xs text-muted">global non-linear patterns</p></div>
+          <div class="rounded-xl border border-line bg-surface p-3 text-center"><p class="font-semibold">Bagging KNN</p><p class="text-xs text-muted">local patterns, low variance</p></div>
+        </div>
+        <span class="hidden text-muted md:block">{{ icon('arrow-right', 'h-5 w-5') }}</span>
+        <div class="rounded-xl border border-primary/30 bg-primary-soft p-4 text-center">
+          <p class="text-2xs uppercase tracking-wider text-primary">Meta-learner</p>
+          <p class="mt-1 font-semibold">Logistic Regression</p>
+          <p class="text-xs text-muted">P(phishing) → risk &amp; reputation layer</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="border-t border-line py-20" id="results">
+  <div class="container max-w-6xl">
+    <div class="max-w-2xl" data-reveal>
+      <p class="eyebrow">{{ icon('activity', 'h-3.5 w-3.5') }} Results</p>
+      <h2 class="mt-4 text-3xl font-semibold sm:text-4xl">Measured, not copied</h2>
+      <p class="mt-3 text-sm text-muted">Every number below comes from PhishCatcher's own training run of the active model. The paper's reported accuracy is shown alongside for comparison.</p>
+    </div>
+    <div class="mt-10">
+      {% if model and model.metrics %}
+        {% set m = model %}
+        {% include 'components/model_results.html' with context %}
+      {% else %}
+        <div class="card">
+          <div class="empty-state">
+            <div class="empty-icon">{{ icon('brain', 'h-5 w-5') }}</div>
+            <p class="text-sm font-semibold">No trained model yet</p>
+            <p class="max-w-sm text-sm text-muted">An administrator needs to train the ensemble. Results appear here automatically once it finishes.</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="border-t border-line bg-surface-2/30 py-20">
+  <div class="container grid max-w-6xl gap-10 md:grid-cols-2">
+    <div data-reveal>
+      <h2 class="text-2xl font-semibold">Limitations</h2>
+      <ul class="mt-4 space-y-3 text-sm text-muted">
+        <li class="flex gap-3">{{ icon('info', 'mt-0.5 h-4 w-4 shrink-0') }}The training data may not cover every phishing pattern; novel attacks can differ from it (paper §IV-J).</li>
+        <li class="flex gap-3">{{ icon('info', 'mt-0.5 h-4 w-4 shrink-0') }}The original features were extracted with Selenium. The server fetches static HTML; the extension sends the live DOM. Script-generated content may still differ.</li>
+        <li class="flex gap-3">{{ icon('info', 'mt-0.5 h-4 w-4 shrink-0') }}Domain-age, TLS and reputation adjustments use fixed engineering weights, not learned ones.</li>
+        <li class="flex gap-3">{{ icon('info', 'mt-0.5 h-4 w-4 shrink-0') }}Explanations measure each feature's effect one at a time; interacting features can share credit.</li>
+      </ul>
+    </div>
+    <div data-reveal>
+      <h2 class="text-2xl font-semibold">Future scope</h2>
+      <ul class="mt-4 space-y-3 text-sm text-muted">
+        <li class="flex gap-3">{{ icon('sparkles', 'mt-0.5 h-4 w-4 shrink-0 text-primary') }}Deep feature extraction with CNNs or Transformers over raw URLs and HTML (paper §V-A).</li>
+        <li class="flex gap-3">{{ icon('sparkles', 'mt-0.5 h-4 w-4 shrink-0 text-primary') }}Headless-browser (Playwright) extraction for server-side scans of script-heavy pages.</li>
+        <li class="flex gap-3">{{ icon('sparkles', 'mt-0.5 h-4 w-4 shrink-0 text-primary') }}ONNX export for in-browser inference without a server round-trip.</li>
+        <li class="flex gap-3">{{ icon('sparkles', 'mt-0.5 h-4 w-4 shrink-0 text-primary') }}Adversarial training using the variants produced by the robustness tester.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" data-feature-labels>{{ feature_labels|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/model-charts.js') }}"></script>
+{% endblock %}

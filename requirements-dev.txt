@@ -1,0 +1,3 @@
+-r requirements.txt
+# Browser end-to-end checks (drives the system Chrome/Edge; no browser download needed)
+playwright==1.63.0

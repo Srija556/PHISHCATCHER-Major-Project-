@@ -1,0 +1,39 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, risk_badge, empty_state with context %}
+{% block title %}Batch {{ job.filename }}{% endblock %}
+
+{% block content %}
+{% call page_header(job.filename, job.completed ~ ' of ' ~ job.total ~ ' URLs scanned' ~ (' · ' ~ job.failed ~ ' failed' if job.failed else '') ~ ' · ' ~ job.status, crumbs=[('Batch scan', url_for('scans.batch')), ('Batch #' ~ job.id, None)]) %}
+  <a href="{{ url_for('scans.batch') }}" class="btn btn-secondary">{{ icon('upload') }} New batch</a>
+{% endcall %}
+
+{% set counts = {} %}
+{% for s in scans %}{% set _ = counts.update({s.risk_level: counts.get(s.risk_level, 0) + 1}) %}{% endfor %}
+<div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" data-stagger>
+  {% for lvl in ['safe', 'suspicious', 'high', 'critical'] %}
+  <div class="card p-4"><div class="flex items-center justify-between">{{ risk_badge(lvl) }}<span class="text-2xl font-semibold tabular">{{ counts.get(lvl, 0) }}</span></div></div>
+  {% endfor %}
+</div>
+
+{% if scans %}
+<div class="table-wrap" data-reveal>
+  <table class="table">
+    <thead><tr><th scope="col">Risk</th><th scope="col">URL</th><th scope="col" class="num">Score</th><th scope="col" class="num">Confidence</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+    <tbody>
+      {% for s in scans %}
+      <tr>
+        <td>{{ risk_badge(s.risk_level) }}</td>
+        <td class="max-w-[480px]"><a class="block truncate font-mono text-[13px] hover:text-primary" href="{{ url_for('scans.detail', scan_id=s.id) }}">{{ s.url }}</a></td>
+        <td class="num font-semibold">{{ s.risk_score|int }}</td>
+        <td class="num text-muted">{{ s.confidence|pct }}</td>
+        <td class="text-right"><a class="btn btn-ghost btn-icon h-8 w-8" href="{{ url_for('scans.detail', scan_id=s.id) }}" aria-label="Open scan">{{ icon('arrow-up-right') }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">{{ empty_state('layers', 'No results yet', 'This batch is still running or no URL could be scanned.') }}</div>
+{% endif %}
+{% endblock %}

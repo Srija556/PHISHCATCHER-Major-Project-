@@ -1,0 +1,47 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, risk_badge, empty_state with context %}
+{% block title %}Feedback review{% endblock %}
+
+{% block content %}
+{{ page_header('Feedback review', 'Users report wrong verdicts here. Approving a report adds the URL as a verified training sample.', crumbs=[('Admin', url_for('admin.overview')), ('Feedback', None)]) }}
+
+<nav class="tabs mb-4" role="tablist" aria-label="Status">
+  {% for s in ['pending', 'approved', 'rejected', 'all'] %}
+  <a role="tab" class="tab capitalize" href="{{ url_for('admin.feedback', status=s) }}" aria-selected="{{ 'true' if status == s else 'false' }}">{{ s }}</a>
+  {% endfor %}
+</nav>
+
+{% if items %}
+<ul class="space-y-3" data-stagger>
+  {% for f in items %}
+  <li class="card p-4 sm:p-5" data-feedback-row="{{ f.id }}">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-muted">Model said</span> {{ risk_badge(f.scan.risk_level) }}
+          <span class="text-muted">{{ icon('arrow-right', 'h-3.5 w-3.5') }}</span>
+          <span class="text-xs text-muted">User says</span>
+          <span class="badge {{ 'badge-danger' if f.verdict == 'phishing' else 'badge-success' }} capitalize">{{ f.verdict }}</span>
+          <span class="badge badge-neutral capitalize" data-status>{{ f.status }}</span>
+        </div>
+        <a href="{{ url_for('scans.detail', scan_id=f.scan_id) }}" class="mt-2 block truncate font-mono text-[13px] hover:text-primary">{{ f.scan.url }}</a>
+        {% if f.comment %}<p class="mt-1.5 rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink-2">“{{ f.comment }}”</p>{% endif %}
+        <p class="mt-1.5 text-xs text-muted">{{ f.user.name }} · {{ f.created_at|dt }}{% if f.reviewed_by %} · reviewed by {{ f.reviewed_by.name }}{% endif %}</p>
+      </div>
+      {% if f.status == 'pending' %}
+      <div class="flex gap-2" data-actions>
+        <button type="button" class="btn btn-secondary btn-sm" data-review="{{ f.id }}" data-status-value="rejected">{{ icon('x') }} Reject</button>
+        <button type="button" class="btn btn-primary btn-sm" data-review="{{ f.id }}" data-status-value="approved">{{ icon('check') }} Approve</button>
+      </div>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="card">{{ empty_state('message', 'Nothing here', 'No ' ~ (status if status != 'all' else '') ~ ' feedback to show.') }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}

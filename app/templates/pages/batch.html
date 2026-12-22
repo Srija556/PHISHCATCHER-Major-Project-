@@ -1,0 +1,62 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, empty_state with context %}
+{% block title %}Batch scan{% endblock %}
+{% block page_id %}batch{% endblock %}
+
+{% block content %}
+{{ page_header('Batch scan', 'Upload a .txt or .csv file with up to ' ~ config.BATCH_MAX_URLS ~ ' URLs (one per line, or a "url" column). Each URL runs through the full pipeline.') }}
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+  <section class="card card-pad" data-reveal>
+    <form data-batch-form novalidate>
+      <label for="batch-file" class="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface-2/40 px-6 py-12 text-center transition-colors hover:border-primary/50 hover:bg-primary-soft/30 data-[drag=true]:border-primary data-[drag=true]:bg-primary-soft/50" data-dropzone>
+        <span class="grid h-12 w-12 place-items-center rounded-2xl bg-surface text-primary shadow-card transition-transform duration-300 ease-spring group-hover:-translate-y-1">{{ icon('upload', 'h-5 w-5') }}</span>
+        <span class="text-sm font-semibold">Drop a file here or <span class="text-primary">browse</span></span>
+        <span class="text-xs text-muted">.txt or .csv · UTF-8 · max {{ config.BATCH_MAX_URLS }} URLs</span>
+        <span class="hidden rounded-full bg-surface px-3 py-1 font-mono text-xs shadow-card" data-filename></span>
+      </label>
+      <input id="batch-file" name="file" type="file" accept=".txt,.csv,text/plain,text/csv" class="sr-only">
+      <p class="error-text mt-2" data-file-error hidden></p>
+      <button type="submit" class="btn btn-primary mt-4 w-full" disabled data-batch-submit>{{ icon('play') }} Start batch scan</button>
+    </form>
+
+    <div class="mt-5 hidden rounded-2xl border border-line p-4" data-progress aria-live="polite">
+      <div class="flex items-center justify-between text-sm">
+        <p class="font-medium" data-progress-label>Queued…</p>
+        <p class="tabular text-muted" data-progress-count></p>
+      </div>
+      <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+        <div class="h-full w-full origin-left scale-x-0 rounded-full bg-primary transition-transform duration-500 ease-out" data-progress-fill></div>
+      </div>
+      <a href="#" class="btn btn-secondary btn-sm mt-4 hidden" data-progress-link>View results {{ icon('arrow-right', 'icon-nudge') }}</a>
+    </div>
+  </section>
+
+  <section class="card overflow-hidden" data-reveal>
+    <h2 class="panel-title px-5 pt-5 sm:px-6">Recent batches</h2>
+    {% if jobs %}
+    <ul class="mt-3 divide-y divide-line border-t border-line">
+      {% for j in jobs %}
+      <li>
+        <a href="{{ url_for('scans.batch_detail', job_id=j.id) }}" class="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-2/60 sm:px-6">
+          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">{{ icon('file') }}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-sm font-medium">{{ j.filename }}</span>
+            <span class="block text-xs text-muted">{{ j.completed }}/{{ j.total }} scanned{% if j.failed %} · {{ j.failed }} failed{% endif %} · {{ j.created_at|dt }}</span>
+          </span>
+          <span class="badge {{ 'badge-success' if j.status == 'completed' else 'badge-danger' if j.status == 'failed' else 'badge-primary' }} capitalize">{{ j.status }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {{ empty_state('layers', 'No batches yet', 'Upload a list of links to scan them all at once.') }}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/batch.js') }}" data-max-mb="{{ config.MAX_CONTENT_LENGTH // 1048576 }}"></script>
+{% endblock %}

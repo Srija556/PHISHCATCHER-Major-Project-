@@ -1,0 +1,168 @@
+{# Full scan result. Used by the scan detail page and injected into the scanner page. Expects `scan`, `my_feedback`. #}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import risk_badge, risk_icon with context %}
+{% set enr = scan.enrichment or {} %}
+{% set adjustments = (scan.reputation or {}).get('adjustments') or [] %}
+{% set headline = {
+  'safe': 'No significant phishing indicators found',
+  'suspicious': 'Some indicators look suspicious',
+  'high': 'This site shows strong signs of phishing',
+  'critical': 'Do not enter information on this site',
+}[scan.risk_level] %}
+
+<div class="space-y-4" data-scan-result data-scan-id="{{ scan.id }}">
+  {# --------------------------------------------------- verdict #}
+  <section class="card overflow-hidden" data-reveal aria-labelledby="verdict-title">
+    <div class="grid gap-6 p-5 sm:p-6 md:grid-cols-[220px_1fr] md:items-center">
+      <div class="relative mx-auto w-full max-w-[220px]">
+        <div data-gauge data-score="{{ scan.risk_score }}" data-level="{{ scan.risk_level }}"></div>
+        <div class="absolute inset-x-0 bottom-1 text-center">
+          <p class="text-4xl font-semibold tracking-tight tabular"><span data-count="{{ scan.risk_score|int }}">{{ scan.risk_score|int }}</span></p>
+          <p class="text-2xs uppercase tracking-wider text-muted">risk score / 100</p>
+        </div>
+      </div>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          {{ risk_badge(scan.risk_level, 'lg') }}
+          <span class="badge badge-neutral">{{ icon('cpu', 'h-3.5 w-3.5') }} Model {{ scan.model_version.version if scan.model_version else 'n/a' }}</span>
+          <span class="badge badge-neutral">{{ scan.source|capitalize }}</span>
+        </div>
+        <h2 id="verdict-title" class="mt-3 text-xl font-semibold sm:text-2xl">{{ headline }}</h2>
+        <p class="mt-2 break-all font-mono text-[13px] text-ink-2" data-decrypt="{{ scan.url }}">{{ scan.url }}</p>
+        <dl class="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div><dt class="text-xs text-muted">Phishing probability</dt><dd class="mt-0.5 text-lg font-semibold tabular">{{ scan.phishing_probability|pct }}</dd></div>
+          <div><dt class="text-xs text-muted">Model confidence</dt><dd class="mt-0.5 text-lg font-semibold tabular">{{ scan.confidence|pct }}</dd></div>
+          <div><dt class="text-xs text-muted">Page analysed</dt><dd class="mt-0.5 text-lg font-semibold">{{ 'Yes' if scan.page_fetched else 'URL only' }}</dd></div>
+          <div><dt class="text-xs text-muted">Scan time</dt><dd class="mt-0.5 text-lg font-semibold tabular">{{ scan.latency_ms }} ms</dd></div>
+        </dl>
+      </div>
+    </div>
+    {% if scan.notes %}
+    <div class="border-t border-line bg-surface-2/50 px-5 py-3 sm:px-6">
+      {% for note in scan.notes %}<p class="flex items-start gap-2 text-xs text-ink-2">{{ icon('info', 'mt-0.5 h-3.5 w-3.5 shrink-0 text-muted') }}{{ note }}</p>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
+    {# --------------------------------------------------- explanations #}
+    <section class="card card-pad" data-reveal aria-labelledby="why-title">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="why-title" class="panel-title">Why this verdict</h3>
+          <p class="panel-sub">Shapley contributions in probability points, relative to a typical legitimate site. Together they add up to this site's score.</p>
+        </div>
+        <div class="legend shrink-0 flex-col items-end !gap-1">
+          <span class="inline-flex items-center gap-1.5"><span class="legend-swatch" style="background:var(--div-phish)"></span>Toward phishing</span>
+          <span class="inline-flex items-center gap-1.5"><span class="legend-swatch" style="background:var(--div-safe)"></span>Toward safe</span>
+        </div>
+      </div>
+      {% if scan.explanations %}
+      {% set max_effect = scan.explanations|map(attribute='effect')|map('abs')|max %}
+      <ul class="mt-5 space-y-3.5" data-explanations>
+        {% for e in scan.explanations %}
+        {% set w = (e.effect|abs / max_effect * 50) if max_effect else 0 %}
+        <li class="group">
+          <div class="flex items-baseline justify-between gap-3">
+            <p class="text-sm font-medium">{{ e.reason }}</p>
+            <p class="shrink-0 text-xs font-semibold tabular {{ 'text-ink' }}">{{ '%+.1f'|format(e.effect * 100) }} pts</p>
+          </div>
+          <div class="relative mt-1.5 h-2 rounded-full bg-surface-2" role="img" aria-label="{{ e.label }} moved the probability {{ '%+.1f'|format(e.effect * 100) }} points">
+            <span class="absolute left-1/2 top-[-2px] h-3 w-px bg-line-strong"></span>
+            <span class="absolute top-0 h-2 rounded-full" data-bar
+                  style="width:{{ w }}%;{{ 'left:50%' if e.direction == 'phishing' else 'right:50%' }};background:var({{ '--div-phish' if e.direction == 'phishing' else '--div-safe' }})"></span>
+          </div>
+          <p class="mt-1 text-2xs text-muted">{{ e.label }} = <span class="font-mono">{{ e.value }}</span> · typical for legitimate sites: <span class="font-mono">{{ e.typical }}</span></p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-5 rounded-xl bg-surface-2 px-4 py-6 text-center text-sm text-muted">No single indicator changed the prediction noticeably.</p>
+      {% endif %}
+    </section>
+
+    {# --------------------------------------------------- reputation #}
+    <section class="card card-pad" data-reveal aria-labelledby="rep-title">
+      <h3 id="rep-title" class="panel-title">Risk &amp; reputation</h3>
+      <p class="panel-sub">Signals outside the model that adjusted the score</p>
+      {% if adjustments %}
+      <ul class="mt-4 space-y-2">
+        {% for a in adjustments %}
+        <li class="flex items-start gap-2.5 rounded-xl border border-line bg-surface-2/60 px-3 py-2.5 text-sm">
+          {{ icon('shield-alert' if (a.delta or 0) >= 0 and 'allowlist' not in a.reason else 'shield-check', 'mt-0.5 h-4 w-4 shrink-0 text-muted') }}
+          <span class="flex-1">{{ a.reason }}</span>
+          {% if a.delta is not none %}<span class="font-semibold tabular">{{ '%+d'|format(a.delta) }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-4 text-sm text-muted">No reputation signal changed the model's score.</p>
+      {% endif %}
+
+      {% if enr.enabled %}
+      {% set ssl = enr.ssl or {} %}{% set dns = enr.dns or {} %}{% set age = enr.domain_age or {} %}{% set sb = enr.safe_browsing %}
+      <dl class="mt-5 divide-y divide-line text-sm">
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">Registered domain</dt><dd class="truncate font-mono text-[13px]">{{ enr.registered_domain }}</dd></div>
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">Domain age</dt><dd class="text-right">{% if age.known %}{{ age.age_days }} days <span class="text-muted">({{ age.registered }})</span>{% else %}<span class="text-muted">Unknown</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">TLS certificate</dt><dd class="text-right">{% if ssl.valid %}<span class="inline-flex items-center gap-1">{{ icon('lock', 'h-3.5 w-3.5 text-success') }}Trusted</span>{% if ssl.issuer %} <span class="text-muted">· {{ ssl.issuer }}</span>{% endif %}{% elif ssl.valid == false %}<span class="font-medium text-danger">Not trusted</span>{% else %}<span class="text-muted">{{ ssl.error or 'Unavailable' }}</span>{% endif %}</dd></div>
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">DNS</dt><dd class="truncate text-right font-mono text-[13px]">{{ dns.addresses|join(', ') if dns.resolves else 'Does not resolve' }}</dd></div>
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">Safe Browsing</dt><dd class="text-right">{% if sb is none %}<span class="text-muted">Not configured</span>{% elif sb.checked %}{{ 'Flagged: ' ~ sb.threats|join(', ') if sb.flagged else 'No match' }}{% else %}<span class="text-muted">Lookup failed</span>{% endif %}</dd></div>
+      </dl>
+      {% else %}
+      <p class="mt-4 rounded-xl bg-surface-2 px-3 py-2.5 text-xs text-muted">Domain, TLS and DNS enrichment is disabled on this server.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {# --------------------------------------------------- features + feedback #}
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
+    <details class="card group" data-reveal>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:px-6">
+        <span><span class="panel-title block">All 48 extracted features</span><span class="panel-sub">The exact model input for this scan</span></span>
+        {{ icon('chevron-down', 'h-4 w-4 text-muted transition-transform group-open:rotate-180') }}
+      </summary>
+      <div class="border-t border-line">
+        <div class="max-h-[420px] overflow-y-auto">
+          <table class="table">
+            <thead><tr><th scope="col">Feature</th><th scope="col">Group</th><th scope="col" class="num">Value</th></tr></thead>
+            <tbody>
+              {% for name, value in scan.features.items() %}
+              <tr><td><span class="text-ink">{{ feature_labels[name] }}</span> <span class="block font-mono text-2xs text-muted">{{ name }}</span></td>
+                <td class="text-xs text-muted">{{ feature_groups[name] }}</td>
+                <td class="num font-mono text-[13px]">{{ '-' if value is none else value }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <section class="card card-pad" data-reveal aria-labelledby="fb-title">
+      <h3 id="fb-title" class="panel-title">Was this verdict right?</h3>
+      <p class="panel-sub">Approved reports become verified samples for the next model.</p>
+      {% if my_feedback and my_feedback.status != 'pending' %}
+        <p class="mt-4 rounded-xl bg-surface-2 px-3 py-3 text-sm">You reported this site as <strong>{{ my_feedback.verdict }}</strong>. An administrator <strong>{{ my_feedback.status }}</strong> it.</p>
+      {% else %}
+      <form class="mt-4 space-y-3" data-feedback-form action="{{ url_for('api.submit_feedback', scan_id=scan.id) }}" novalidate>
+        <fieldset>
+          <legend class="label mb-2">This site is actually…</legend>
+          <div class="grid grid-cols-2 gap-2">
+            {% for v, label, ico in [('legitimate', 'Legitimate', 'shield-check'), ('phishing', 'Phishing', 'alert')] %}
+            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm font-medium transition-colors hover:border-line-strong has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+              <input type="radio" name="verdict" value="{{ v }}" class="sr-only" {% if my_feedback and my_feedback.verdict == v %}checked{% endif %}>
+              {{ icon(ico, 'h-4 w-4 text-muted') }} {{ label }}
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="field" data-field>
+          <label class="label" for="fb-comment">Comment <span class="font-normal text-muted">(optional)</span></label>
+          <textarea id="fb-comment" name="comment" maxlength="1000" class="textarea" placeholder="e.g. this is my bank's real login page">{{ my_feedback.comment if my_feedback and my_feedback.comment }}</textarea>
+          <p class="help" data-msg hidden></p>
+        </div>
+        <button type="submit" class="btn btn-secondary w-full">{{ 'Update report' if my_feedback else 'Send report' }}</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>

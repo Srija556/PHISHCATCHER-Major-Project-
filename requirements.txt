@@ -1,0 +1,29 @@
+# Web
+Flask==3.1.3
+Flask-Login==0.6.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.1.3
+Flask-WTF==1.3.0
+WTForms==3.2.2
+email-validator==2.3.0
+python-dotenv==1.2.4
+
+# Scanning & feature extraction
+requests==2.34.2
+beautifulsoup4==4.15.0
+tldextract==5.4.0
+
+# Machine learning
+scikit-learn==1.9.1
+imbalanced-learn==0.14.2
+pandas==3.0.6
+numpy==2.4.6
+joblib==1.6.0
+# ANN exactly as in the paper (Keras). Optional: without it the ANN falls back to scikit-learn's MLP.
+tensorflow-cpu==2.21.0
+
+# Reports
+reportlab==5.0.1
+
+# Testing
+pytest==9.1.1

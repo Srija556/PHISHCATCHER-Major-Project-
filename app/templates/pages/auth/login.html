@@ -1,0 +1,30 @@
+{% extends 'layouts/auth.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import field, flashes with context %}
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<div data-intro>
+  <h1 class="text-3xl font-semibold">Welcome back</h1>
+  <p class="mt-2 text-sm text-muted">Sign in to scan links and review your protection history.</p>
+</div>
+
+<div class="mt-8" data-intro>
+  {{ flashes() }}
+  <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="space-y-5" data-validate novalidate>
+    {{ form.csrf_token }}
+    {{ field(form.email, placeholder='you@example.com', autocomplete='email') }}
+    <div class="field" data-field>
+      <div class="flex items-center justify-between">
+        <label class="label" for="password">Password</label>
+        <button type="button" class="text-xs font-medium text-muted hover:text-ink" data-toggle-password aria-controls="password" aria-pressed="false">Show</button>
+      </div>
+      {{ form.password(class_='input', autocomplete='current-password', required=True, **{'aria-invalid': 'true' if form.password.errors else 'false', 'aria-describedby': 'password-msg'}) }}
+      <p id="password-msg" class="{{ 'error-text' if form.password.errors else 'help' }}" data-msg {% if not form.password.errors %}hidden{% endif %}>{% if form.password.errors %}{{ icon('alert', 'h-3.5 w-3.5') }}{{ form.password.errors[0] }}{% endif %}</p>
+    </div>
+    <label class="flex items-center gap-2 text-sm text-ink-2">{{ form.remember(class_='checkbox') }} {{ form.remember.label.text }}</label>
+    <button type="submit" class="btn btn-primary btn-lg w-full">Sign in {{ icon('arrow-right', 'icon-nudge') }}</button>
+  </form>
+  <p class="mt-6 text-center text-sm text-muted">New to PhishCatcher? <a class="link font-medium" href="{{ url_for('auth.register') }}">Create an account</a></p>
+</div>
+{% endblock %}

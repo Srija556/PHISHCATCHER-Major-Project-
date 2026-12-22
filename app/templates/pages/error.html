@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import icon %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block layout %}
+<main id="main" class="relative grid min-h-screen place-items-center overflow-hidden px-6">
+  <div class="grid-bg absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="max-w-md text-center">
+    <p class="font-mono text-sm text-primary" data-intro>Error {{ code }}</p>
+    <h1 class="mt-3 text-4xl font-semibold sm:text-5xl" data-split>{{ title }}</h1>
+    <p class="mt-4 text-muted" data-intro>{{ message }}</p>
+    <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row" data-intro>
+      <a href="{{ url_for('scans.dashboard') if current_user.is_authenticated else url_for('main.index') }}" class="btn btn-primary">{{ icon('arrow-right') }} {{ 'Back to dashboard' if current_user.is_authenticated else 'Go home' }}</a>
+      {% if code == 403 and not current_user.is_authenticated %}<a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Sign in</a>{% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

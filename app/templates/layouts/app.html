@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import flashes with context %}
+
+{% set main_nav = [
+  ('Dashboard', 'scans.dashboard', 'grid'),
+  ('Scan URL', 'scans.scan_page', 'scan'),
+  ('History', 'scans.history', 'history'),
+  ('Batch scan', 'scans.batch', 'layers'),
+] %}
+{% set admin_nav = [
+  ('Overview', 'admin.overview', 'activity'),
+  ('Models', 'admin.models', 'brain'),
+  ('Feedback', 'admin.feedback', 'message'),
+  ('Verified samples', 'admin.samples', 'database'),
+  ('Reputation', 'admin.reputation', 'ban'),
+  ('Adversarial tests', 'admin.adversarial_page', 'target'),
+  ('Users', 'admin.users', 'users'),
+] %}
+
+{% macro nav(items) -%}
+  {% for label, endpoint, ico in items %}
+    <a href="{{ url_for(endpoint) }}" class="nav-link" {% if request.endpoint == endpoint or (endpoint == 'scans.history' and request.endpoint == 'scans.detail') or (endpoint == 'scans.batch' and request.endpoint == 'scans.batch_detail') %}aria-current="page"{% endif %}>
+      {{ icon(ico) }}<span>{{ label }}</span>
+      {% if endpoint == 'admin.feedback' and pending_feedback %}<span class="count-pill" aria-label="{{ pending_feedback }} pending">{{ pending_feedback }}</span>{% endif %}
+    </a>
+  {% endfor %}
+{%- endmacro %}
+
+{% macro sidebar_body() -%}
+  <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5 px-3 pb-2 font-semibold tracking-tight">
+    <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-primary text-primary-ink shadow-glow">{{ icon('logo', 'h-[18px] w-[18px]') }}</span>
+    PhishCatcher
+  </a>
+  <nav class="flex flex-1 flex-col gap-0.5" aria-label="Application">
+    <p class="nav-section">Protect</p>
+    {{ nav(main_nav) }}
+    {% if current_user.is_admin %}
+      <p class="nav-section">Administration</p>
+      {{ nav(admin_nav) }}
+    {% endif %}
+    <p class="nav-section">Resources</p>
+    <a href="{{ url_for('main.extension') }}" class="nav-link">{{ icon('chrome') }}<span>Chrome extension</span></a>
+    <a href="{{ url_for('main.research') }}" class="nav-link">{{ icon('book') }}<span>Research</span></a>
+  </nav>
+  <div class="mt-4 rounded-2xl border border-line bg-surface p-3.5">
+    <div class="flex items-center gap-2 text-xs font-medium text-ink-2">
+      {% if active_model %}
+        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-pulse-ring rounded-full bg-success"></span><span class="relative h-2 w-2 rounded-full bg-success"></span></span>
+        Model {{ active_model.version }} online
+      {% else %}
+        <span class="h-2 w-2 rounded-full bg-warning"></span> No active model
+      {% endif %}
+    </div>
+    {% if active_model and active_model.accuracy %}
+    <p class="mt-1 text-2xs text-muted">Test accuracy {{ active_model.accuracy|pct(2) }} · {{ active_model.ann_backend }}</p>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% block layout %}
+<div class="flex min-h-screen">
+  <aside class="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface-2/40 px-4 py-5 lg:flex">
+    {{ sidebar_body() }}
+  </aside>
+
+  <div class="fixed inset-0 z-[70] hidden lg:hidden" data-drawer role="dialog" aria-modal="true" aria-label="Navigation">
+    <div class="absolute inset-0 bg-[rgb(var(--shadow)/0.45)] backdrop-blur-sm" data-drawer-close></div>
+    <aside class="relative flex h-full w-[284px] max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-bg px-4 py-5" data-drawer-panel>
+      {{ sidebar_body() }}
+    </aside>
+  </div>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header class="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl" data-app-topbar>
+      <div class="flex h-14 items-center gap-2 px-4 sm:px-6 lg:px-8">
+        <button type="button" class="btn btn-ghost btn-icon lg:hidden" data-drawer-open aria-label="Open navigation">{{ icon('menu', 'h-5 w-5') }}</button>
+        <form action="{{ url_for('scans.scan_page') }}" method="get" class="relative hidden max-w-md flex-1 sm:block" role="search">
+          <label for="quick-scan" class="sr-only">Quick scan a URL</label>
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">{{ icon('search') }}</span>
+          <input id="quick-scan" name="url" type="text" inputmode="url" autocomplete="off" placeholder="Quick scan a URL…" class="input h-9 pl-9 pr-14 text-[13px]" data-quick-scan>
+          <span class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"><span class="kbd">/</span></span>
+        </form>
+        <div class="ml-auto flex items-center gap-1">
+          <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">
+            <span class="dark:hidden">{{ icon('moon', 'h-[18px] w-[18px]') }}</span><span class="hidden dark:inline">{{ icon('sun', 'h-[18px] w-[18px]') }}</span>
+          </button>
+
+          <div class="relative" data-dropdown>
+            <button type="button" class="btn btn-ghost btn-icon relative" data-dropdown-trigger data-notifications aria-haspopup="true" aria-expanded="false" aria-label="Notifications">
+              {{ icon('bell', 'h-[18px] w-[18px]') }}
+              <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-bg {{ '' if unread_notifications else 'hidden' }}" data-unread-dot></span>
+            </button>
+            <div class="dropdown hidden w-[min(92vw,360px)]" data-dropdown-menu role="menu">
+              <div class="flex items-center justify-between px-3 py-2">
+                <p class="text-sm font-semibold">Notifications</p>
+                <button type="button" class="text-xs font-medium text-primary hover:underline" data-mark-read>Mark all read</button>
+              </div>
+              <div class="max-h-80 overflow-y-auto" data-notification-list>
+                <div class="space-y-2 p-3"><div class="skeleton h-10"></div><div class="skeleton h-10"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative" data-dropdown>
+            <button type="button" class="ml-1 flex items-center gap-2 rounded-xl p-1 pr-2 transition-colors hover:bg-surface-2" data-dropdown-trigger aria-haspopup="true" aria-expanded="false" aria-label="Account menu">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-xs font-semibold text-primary">{{ current_user.initials }}</span>
+              <span class="hidden text-left sm:block">
+                <span class="block text-[13px] font-medium leading-tight">{{ current_user.name }}</span>
+                <span class="block text-2xs capitalize leading-tight text-muted">{{ current_user.role }}</span>
+              </span>
+              {{ icon('chevron-down', 'hidden h-4 w-4 text-muted sm:block') }}
+            </button>
+            <div class="dropdown hidden w-56" data-dropdown-menu role="menu">
+              <div class="border-b border-line px-3 pb-2 pt-1.5">
+                <p class="truncate text-sm font-medium">{{ current_user.name }}</p>
+                <p class="truncate text-xs text-muted">{{ current_user.email }}</p>
+              </div>
+              <div class="py-1">
+                <a href="{{ url_for('scans.settings') }}" class="dropdown-item" role="menuitem">{{ icon('settings') }} Settings</a>
+                <a href="{{ url_for('scans.settings') }}#api-keys" class="dropdown-item" role="menuitem">{{ icon('key') }} API keys</a>
+                <a href="{{ url_for('main.index') }}" class="dropdown-item" role="menuitem">{{ icon('globe') }} Public site</a>
+              </div>
+              <form action="{{ url_for('auth.logout') }}" method="post" class="border-t border-line pt-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="dropdown-item text-danger hover:text-danger" role="menuitem">{{ icon('logout') }} Sign out</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+      <div class="mx-auto w-full max-w-[1240px]">
+        {{ flashes() }}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

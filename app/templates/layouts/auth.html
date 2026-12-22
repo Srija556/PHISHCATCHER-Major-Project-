@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import icon %}
+
+{% block layout %}
+<div class="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
+  <main id="main" class="flex flex-col px-5 py-6 sm:px-10">
+    <div class="flex items-center justify-between" data-navbar>
+      <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5 font-semibold tracking-tight">
+        <span class="grid h-8 w-8 place-items-center rounded-[10px] bg-primary text-primary-ink shadow-glow">{{ icon('logo', 'h-[18px] w-[18px]') }}</span>
+        PhishCatcher
+      </a>
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">
+        <span class="dark:hidden">{{ icon('moon', 'h-[18px] w-[18px]') }}</span><span class="hidden dark:inline">{{ icon('sun', 'h-[18px] w-[18px]') }}</span>
+      </button>
+    </div>
+    <div class="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
+      {% block content %}{% endblock %}
+    </div>
+    <p class="text-center text-xs text-muted">Protected by CSRF tokens, hashed passwords and rate limiting.</p>
+  </main>
+
+  <aside class="relative hidden overflow-hidden border-l border-line bg-surface-2/50 lg:block" aria-hidden="true">
+    <div class="grid-bg absolute inset-0"></div>
+    <div class="glow-orb left-1/2 top-1/3 h-[520px] w-[520px] -translate-x-1/2"></div>
+    <div class="relative flex h-full flex-col justify-center px-14 xl:px-20">
+      <div class="max-w-md" data-intro>
+        <p class="eyebrow">{{ icon('shield-check', 'h-3.5 w-3.5') }} Explainable verdicts</p>
+        <p class="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight">Not just <span class="serif-accent">“phishing”</span>. The reasons, the risk, and the confidence.</p>
+      </div>
+      <div class="mt-12 max-w-md rounded-2xl border border-line bg-surface p-5 shadow-lift" data-intro data-tilt>
+        <div class="flex items-center justify-between">
+          <span class="risk risk-high risk-lg"><span class="risk-dot"></span>High Risk</span>
+          <span class="font-mono text-xs text-muted">illustration</span>
+        </div>
+        <p class="mt-4 truncate font-mono text-sm text-ink-2">http://account-verify.example-login.net/confirm</p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          {% for r in ["Form sends data to a different domain", "Contains words like 'login', 'confirm'", "Site does not use HTTPS"] %}
+          <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-serious"></span>{{ r }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'layouts/app.html' %}
+{% from 'components/icons.html' import icon %}
+{% from 'components/ui.html' import page_header, stat, empty_state with context %}
+{% block title %}Admin overview{% endblock %}
+
+{% block content %}
+{% call page_header('Administration', 'System health, model status and items that need your attention.') %}
+  <a href="{{ url_for('admin.models') }}" class="btn btn-primary">{{ icon('brain') }} Manage models</a>
+{% endcall %}
+
+<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+  {{ stat('Registered users', counts.users, None, 'users') }}
+  {{ stat('Total scans', counts.scans, 'All users, all time', 'history') }}
+  {{ stat('Threats (30 days)', stats.threats, stats.threat_rate|pct ~ ' of recent scans', 'shield-alert') }}
+  <a href="{{ url_for('admin.feedback') }}" class="block">{{ stat('Feedback to review', counts.pending_feedback, 'Open the review queue →', 'message') }}</a>
+</section>
+
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[1.4fr_1fr]">
+  <section class="card overflow-hidden" data-reveal>
+    <div class="flex items-center justify-between px-5 pt-5 sm:px-6">
+      <h2 class="panel-title">Latest model versions</h2>
+      <a href="{{ url_for('admin.models') }}" class="btn btn-ghost btn-sm">All versions {{ icon('arrow-right', 'icon-nudge') }}</a>
+    </div>
+    {% if models %}
+    <ul class="mt-3 divide-y divide-line border-t border-line">
+      {% for m in models %}
+      <li class="flex items-center gap-3 px-5 py-3 sm:px-6">
+        <span class="grid h-9 w-9 place-items-center rounded-xl {{ 'bg-primary-soft text-primary' if m.is_active else 'bg-surface-2 text-muted' }}">{{ icon('brain') }}</span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium">{{ m.version }} {% if m.is_active %}<span class="badge badge-primary ml-1">Active</span>{% endif %}</p>
+          <p class="text-xs text-muted">{{ m.ann_backend or '-' }} · {{ m.dataset_rows or '-' }} rows · {{ m.created_at|dt }}</p>
+        </div>
+        <span class="text-sm font-semibold tabular">{{ m.accuracy|pct(2) if m.accuracy else m.status|capitalize }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      {{ empty_state('brain', 'No models trained', 'Train the stacked ensemble to start scanning.', url_for('admin.models'), 'Train now') }}
+    {% endif %}
+  </section>
+
+  <section class="card card-pad" data-reveal>
+    <h2 class="panel-title">System activity</h2>
+    {% if feed %}
+    <ol class="relative mt-4 space-y-4 border-l border-line pl-5">
+      {% for a in feed %}
+      <li class="relative">
+        <span class="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface {{ 'bg-danger' if a.action == 'threat_detected' else 'bg-primary' }}"></span>
+        <p class="text-sm"><span class="font-medium">{{ a.action|replace('_', ' ')|capitalize }}</span>{% if a.detail %} <span class="text-muted">· {{ a.detail }}</span>{% endif %}</p>
+        <p class="text-2xs text-muted">{{ a.user }} · {{ a.created_at[:16]|replace('T', ' ') }} UTC</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}{{ empty_state('activity', 'Quiet so far', 'Activity across all users appears here.') }}{% endif %}
+  </section>
+</div>
+{% endblock %}
